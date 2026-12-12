@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>beedrop — админка</title>
+<style>
+:root{--bg:#14110a;--card:#201b10;--ac:#ffc400;--tx:#fff6dc;--mu:#a89a72;--ok:#4ade80;--bad:#f87171}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--tx);font:15px system-ui,sans-serif;padding:14px;max-width:900px;margin:auto}
+h1{font-size:20px;margin-bottom:12px}h2{font-size:16px;margin:16px 0 8px}
+.card{background:var(--card);border-radius:12px;padding:12px;margin-bottom:10px}
+input,button{font:inherit;border-radius:8px;border:1px solid #3a3320;background:#120f08;color:var(--tx);padding:9px 11px}
+button{background:var(--ac);color:#000;border:0;font-weight:600;cursor:pointer}
+button.g{background:#3a3320;color:var(--tx)}button.r{background:var(--bad);color:#000}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:0 1 auto}.grow{flex:1 1 140px!important}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}.tabs button{background:#3a3320;color:var(--tx)}.tabs button.on{background:var(--ac);color:#000}
+.mu{color:var(--mu);font-size:13px}.err{color:var(--bad);margin-top:8px;min-height:18px}
+#login{max-width:340px;margin:18vh auto 0;text-align:center}#login input{width:100%;margin:12px 0}
+#app{display:none}
+.stats{display:flex;gap:8px;margin-bottom:12px}.stats .card{flex:1;margin:0;text-align:center}.stats b{display:block;font-size:20px;color:var(--ac)}
+</style></head><body>
+
+<div id="login" class="card">
+  <h1>🐝 beedrop · админка</h1>
+  <input id="pw" type="password" placeholder="Пароль" autocomplete="current-password">
+  <button id="go" style="width:100%">Войти</button>
+  <div class="err" id="lerr"></div>
+</div>
+
+<div id="app">
+  <div class="row" style="justify-content:space-between;margin-bottom:8px">
+    <h1>🐝 beedrop · админка</h1><button class="g" id="out">Выйти</button>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="tabs" id="tabs"></div>
+  <div id="view"></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let KEY=sessionStorage.getItem('bk')||'',tab='req';
+async function api(p,body){
+  const r=await fetch('/api/admin'+p,{method:body!==undefined?'POST':'GET',headers:{'X-Admin-Key':KEY,'Content-Type':'application/json'},body:body!==undefined?JSON.stringify(body):undefined});
+  const d=await r.json().catch(()=>({}));
+  if(r.status===401||r.status===429){if(r.status===401&&$('app').style.display==='block')logout();throw new Error(d.detail||'Ошибка')}
+  if(!r.ok)throw new Error(d.detail||'Ошибка');return d;
+}
+async function login(){
+  KEY=$('pw').value;$('lerr').textContent='';
+  try{await api('/stats');sessionStorage.setItem('bk',KEY);show()}catch(e){$('lerr').textContent=e.message}
+}
+function logout(){sessionStorage.removeItem('bk');KEY='';$('app').style.display='none';$('login').style.display='block';$('pw').value=''}
+async function show(){
+  $('login').style.display='none';$('app').style.display='block';
+  $('tabs').innerHTML=[['req','Заявки'],['usr','Игроки'],['itm','Предметы'],['cs','Кейсы']].map(([k,n])=>`<button data-t="${k}" class="${tab===k?'on':''}">${n}</button>`).join('');
+  const s=await api('/stats');
+  $('stats').innerHTML=`<div class="card"><b>${s.users}</b><span class="mu">игроков</span></div><div class="card"><b>${s.balances}</b><span class="mu">монет на балансах</span></div><div class="card"><b>${s.pending}</b><span class="mu">заявок</span></div>`;
+  await views[tab]();
+}
+const views={
+ async req(){
+  const rs=await api('/requests');
+  $('view').innerHTML=rs.length?rs.map(r=>`<div class="card"><div class="row"><b class="grow">${r.kind==='deposit'?'➕ Пополнение':'➖ Вывод'} ${r.amount}</b><span class="mu">${esc(r.name)} · id ${r.user_id}</span></div>
+   <div class="mu" style="margin:6px 0">${esc(r.note)||'без комментария'}</div>
+   <div class="row"><button data-ok="${r.id}">Одобрить</button><button class="r" data-no="${r.id}">Отклонить</button></div></div>`).join(''):'<div class="card mu">Новых заявок нет</div>';
+ },
+ async usr(q=''){
+  const us=await api('/users?q='+encodeURIComponent(q));
+  $('view').innerHTML=`<div class="row" style="margin-bottom:10px"><input class="grow" id="q" placeholder="Имя или id" value="${esc(q)}"><button id="sq">Найти</button></div>`+
+   us.map(u=>`<div class="card"><div class="row"><b class="grow">${esc(u.name)||'—'}</b><span class="mu">id ${u.id}</span><b>${u.balance}</b></div>
+   <div class="row" style="margin-top:8px"><input type="number" class="grow" id="d${u.id}" placeholder="± монет"><button data-bal="${u.id}">Изменить баланс</button></div></div>`).join('');
+ },
+ async itm(){
+  const its=await api('/items');
+  $('view').innerHTML=`<div class="card">
