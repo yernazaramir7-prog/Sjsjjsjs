@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>beedrop</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#14110a;--card:#201b10;--ac:#ffc400;--tx:#fff6dc;--mu:#a89a72;--ok:#4ade80;--bad:#f87171}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--tx);font:15px system-ui,sans-serif;padding:0 12px 88px}
+header{position:sticky;top:0;background:var(--bg);padding:12px 0;display:flex;justify-content:space-between;align-items:center;z-index:5}
+header b{font-size:19px}.bal{background:var(--card);padding:6px 12px;border-radius:20px;color:var(--ac);font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:var(--card);border-radius:14px;padding:12px;margin-bottom:10px}
+.case{text-align:center;cursor:pointer}.case .e{font-size:44px}.case .p{color:var(--ac);font-weight:700;margin-top:4px}
+.item{text-align:center;border:2px solid transparent;cursor:pointer}.item.sel{border-color:var(--ac)}
+.item .e{font-size:32px}.item small,.mu{color:var(--mu);font-size:13px}
+button{font:inherit;border:0;border-radius:10px;background:var(--ac);color:#000;font-weight:700;padding:11px 14px;cursor:pointer}
+button.g{background:#3a3320;color:var(--tx)}button:disabled{opacity:.4}.full{width:100%}
+input{font:inherit;border:1px solid #3a3320;background:#120f08;color:var(--tx);border-radius:10px;padding:10px;width:100%;margin-bottom:8px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0e0b06;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:6}
+nav button{flex:1;background:none;color:var(--mu);font-size:12px;padding:6px 2px;font-weight:600}nav button.on{color:var(--ac)}nav span{display:block;font-size:20px}
+h2{font-size:16px;margin:6px 0 10px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;padding:14px;z-index:10}
+.modal.on{display:flex}.box{background:var(--card);border-radius:16px;padding:16px;width:100%;max-width:420px;max-height:88vh;overflow:auto;text-align:center}
+.roll{position:relative;overflow:hidden;background:#0e0b06;border-radius:12px;margin:10px 0}
+.pin{position:absolute;left:50%;top:0;bottom:0;width:3px;background:var(--ac);z-index:2;transform:translateX(-50%)}
+.strip{display:flex;transition:transform 4.5s cubic-bezier(.1,.7,.1,1)}
+.tile{flex:0 0 96px;padding:12px 0;text-align:center}.tile .e{font-size:36px}
+.big{font-size:64px}.win{color:var(--ok)}.lose{color:var(--bad)}
+.odds{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #2c2616;text-align:left}
+.st{padding:3px 8px;border-radius:8px;font-size:12px;background:#3a3320}
+code{word-break:break-all;font-size:12px;color:var(--ac)}
+#toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--bad);color:#000;padding:10px 16px;border-radius:12px;font-weight:600;display:none;z-index:20;max-width:90%}
+</style></head><body>
+<div id="toast"></div>
+<header><b>🐝 beedrop</b><div class="bal">🪙 <span id="bal">0</span></div></header>
+<div id="view"></div>
+<nav id="nav"></nav>
+<div class="modal" id="modal"><div class="box" id="mbox"></div></div>
+
+<script>
+const tg=window.Telegram.WebApp;tg.ready();tg.expand();
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S={me:null,cases:[],items:[],tab:'cases',sel:new Set(),target:null,busy:false};
+async function api(p,body){
+  const r=await fetch('/api'+p,{method:body?'POST':'GET',headers:{'X-Init-Data':tg.initData,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.detail||'Ошибка');return d;
+}
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2600)}
+function modal(h){$('mbox').innerHTML=h;$('modal').classList.add('on')}
+function closeModal(){$('modal').classList.remove('on');S.busy=false}
+async function load(){
+  const [me,cases,items]=await Promise.all([api('/me'),api('/cases'),api('/items')]);
+  S.me=me;S.cases=cases;S.items=items;
+  S.sel=new Set([...S.sel].filter(id=>me.inventory.some(i=>i.id==id)));render();
+}
+const TABS=[['cases','📦','Кейсы'],['up','⚡','Апгрейд'],['inv','🎒','Инвентарь'],['wal','🪙','Кошелёк'],['fair','🔒','Честность']];
+function render(){
+  $('bal').textContent=S.me.balance;
+  $('nav').innerHTML=TABS.map(([k,i,n])=>`<button data-a="tab" data-k="${k}" class="${S.tab===k?'on':''}"><span>${i}</span>${n}</button>`).join('');
+  ({cases:vCases,up:vUp,inv:vInv,wal:vWal,fair:vFair})[S.tab]();
+}
+function vCases(){
+  $('view').innerHTML='<div class="grid">'+S.cases.map(c=>`<div class="card case" data-a="case" data-id="${c.id}"><div class="e">${esc(c.emoji)}</div><div>${esc(c.name)}</div><div class="p">🪙 ${c.price}</div></div>`).join('')+'</div>';
+}
+function vInv(){
+  const inv=S.me.inventory;
+  $('view').innerHTML=inv.length?'<div class="grid">'+inv.map(i=>`<div class="card item"><div class="e">${esc(i.emoji)}</div><div>${esc(i.name)}</div><small>🪙 ${i.price}</small><button class="g full" style="margin-top:8px;padding:8px" data-a="sell" data-id="${i.id}">Продать</button></div>`).join('')+'</div>':'<div class="card mu">Инвентарь пуст — откройте кейс</div>';
+}
+function stake(){return S.me.inventory.filter(i=>S.sel.has(i.id)).reduce((s,i)=>s+i.price,0)}
+function vUp(){
+  const inv=S.me.inventory,st=stake();
+  const targets=S.items.filter(i=>i.price>st&&st/i.price*(1-S.me.house_edge)>=0.01);
+  const tgt=S.items.find(i=>i.id==S.target&&i.price>st);
+  const chance=tgt?(st/tgt.price*(1-S.me.house_edge)*100):0;
+  $('view').innerHTML=`<h2>1. Ваши предметы (${S.sel.size}) · 🪙 ${st}</h2>`+
+   (inv.length?'<div class="grid">'+inv.map(i=>`<div class="card item ${S.sel.has(i.id)?'sel':''}" data-a="usel" data-id="${i.id}"><div class="e">${esc(i.emoji)}</div><small>${esc(i.name)} · ${i.price}</small></div>`).join('')+'</div>':'<div class="card mu">Нет предметов для апгрейда</div>')+
+   `<h2>2. Цель</h2>`+(st?(targets.length?'<div class="grid">'+targets.map(i=>`<div class="card item ${tgt&&tgt.id==i.id?'sel':''}" data-a="utgt" data-id="${i.id}"><div class="e">${esc(i.emoji)}</div><small>${esc(i.name)} · ${i.price}</small></div>`).join('')+'</div>':'<div class="card mu">Нет подходящих целей</div>'):'<div class="card mu">Сначала выберите предметы</div>')+
+   `<div class="card" style="text-align:center"><div class="mu">Шанс (комиссия ${Math.round(S.me.house_edge*100)}%)</div><div style="font-size:30px;font-weight:800;color:var(--ac)">${chance.toFixed(2)}%</div><button class="full" style="margin-top:8px" data-a="upg" ${tgt?'':'disabled'}>Апгрейд</button></div>`;
+}
+function vWal(){
+  const m=S.me,L={pending:'⏳',approved:'✅',rejected:'❌'};
+  $('view').innerHTML=`<div class="card"><h2>Заявка админу</h2>
+   <input id="amt" type="number" min="1" placeholder="Сумма в монетах">
+   <input id="note" maxlength="200" placeholder="Комментарий / реквизиты для связи">
+   <div class="grid"><button data-a="req" data-k="deposit">➕ Пополнить</button><button class="g" data-a="req" data-k="withdraw">➖ Вывести</button></div>
+   <div class="mu" style="margin-top:8px">Заявки обрабатывает админ вручную. При выводе монеты резервируются до решения.</div></div>
+   <h2>Мои заявки</h2>`+(m.requests.length?m.requests.map(r=>`<div class="card"><b>${r.kind==='deposit'?'➕':'➖'} ${r.amount}</b> <span class="st">${L[r.status]} ${r.status}</span><div class="mu">${esc(r.note)}</div></div>`).join(''):'<div class="card mu">Заявок нет</div>');
+}
+function vFair(){
+  const m=S.me;
+  $('view').innerHTML=`<div class="card"><h2>Проверяемая честность</h2>
+   <div class="mu">Хеш серверного сида (зафиксирован заранее)</div><code>${m.seed_hash}</code>
+   <div class="mu" style="margin-top:10px">Ваш клиентский сид · nonce: ${m.nonce}</div>
+   <input id="cs" value="${esc(m.client_seed)}" maxlength="32"><button class="g full" data-a="cseed">Сохранить сид</button>
+   <button class="full" style="margin-top:8px" data-a="rot">Раскрыть сид и сменить</button>
+   <div class="mu" style="margin-top:10px">Результат = HMAC-SHA256(серверный сид, «клиентский сид:nonce»), первые 13 hex-цифр / 16<sup>13</sup>. В кейсе число × сумма весов выбирает предмет (предметы по возрастанию id); в апгрейде выигрыш, если число меньше шанса. После раскрытия сида вы можете проверить все прошлые результаты.</div></div>
+   <h2>Последние действия</h2>`+m.history.map(h=>{const d=h.detail;
+    const t=h.kind==='case'?`📦 ${esc(d.case)} → ${esc(d.emoji)} ${esc(d.item)} · nonce ${d.nonce}`:h.kind==='upgrade'?`⚡ ${d.stake} → ${esc(d.target)} · ${d.chance}% · выпало ${d.roll}% · ${d.win?'✅':'❌'} · nonce ${d.nonce}`:h.kind==='sell'?`💰 ${esc(d.item)} +${d.price}`:`🛠 админ ${d.delta>0?'+':''}${d.delta}`;
+    return `<div class="card mu">${t}</div>`}).join('');
+}
+function spin(pool,win,done){
+  const N=46,W=96,WI=40,tiles=[];
+  for(let i=0;i<N;i++)tiles.push(i===WI?win:pool[Math.floor(Math.random()*pool.length)]);
+  modal(`<div class="roll"><div class="pin"></div><div class="strip" id="strip">${tiles.map(t=>`<div class="tile"><div class="e">${esc(t.emoji)}</div><small>${t.price}</small></div>`).join('')}</div></div><div class="mu">Открываем…</div>`);
+  const st=$('strip'),w=st.parentElement.clientWidth,off=WI*W+W/2-w/2+(Math.random()*40-20);
+  setTimeout(()=>{st.style.transform=`translateX(${-off}px)`},60);
+  let fin=false;const f=()=>{if(!fin){fin=true;done()}};
+  st.addEventListener('transitionend',f,{once:true});setTimeout(f,5200);
+}
+const A={
+ tab:d=>{S.tab=d.k;render()},
+ case:d=>{
+  const c=S.cases.find(x=>x.id==d.id);
+  modal(`<div class="big">${esc(c.emoji)}</div><h2>${esc(c.name)}</h2>`+c.items.map(i=>`<div class="odds"><span>${esc(i.emoji)} ${esc(i.name)} · 🪙 ${i.price}</span><b>${i.odds}%</b></div>`).join('')+
+   `<button class="full" style="margin-top:12px" data-a="open" data-id="${c.id}">Открыть за 🪙 ${c.price}</button><button class="g full" style="margin-top:8px" data-a="close">Закрыть</button>`);
+ },
+ open:async d=>{
+  if(S.busy)return;S.busy=true;
+  try{
+    const c=S.cases.find(x=>x.id==d.id),r=await api('/open',{case_id:c.id});
+    spin(c.items,r.item,()=>{modal(`<div class="big">${esc(r.item.emoji)}</div><h2 class="win">${esc(r.item.name)}</h2><div class="mu">🪙 ${r.item.price}</div>
+     <button class="full" style="margin-top:12px" data-a="sell" data-id="${r.inv_id}" data-close="1">Продать за 🪙 ${r.item.price}</button>
+     <button class="g full" style="margin-top:8px" data-a="close">В инвентарь</button>`);load()});
+  }catch(e){S.busy=false;closeModal();toast(e.message)}
+ },
+ close:()=>{closeModal();load()},
+ sell:async d=>{await api('/sell',{inv_id:+d.id});if(d.close)closeModal();S.sel.delete(+d.id);await load()},
+ usel:d=>{const id=+d.id;S.sel.has(id)?S.sel.delete(id):S.sel.add(id);S.target=null;render()},
+ utgt:d=>{S.target=+d.id;render()},
+ upg:async()=>{
+  if(S.busy)return;S.busy=true;
+  try{
+    const r=await api('/upgrade',{inv_ids:[...S.sel],target_item_id:S.target});
+    S.sel.clear();S.target=null;
+    modal(`<div class="big">${r.win?esc(r.item.emoji):'💥'}</div><h2 class="${r.win?'win':'lose'}">${r.win?'Успех: '+esc(r.item.name):'Не повезло'}</h2>
+     <div class="mu">Шанс ${r.chance}% · выпало ${r.roll}%</div><button class="full" style="margin-top:12px" data-a="close">Ок</button>`);
+    await load();
+  }catch(e){S.busy=false;toast(e.message)}
+ },
+ req:async d=>{
+  const amount=parseInt($('amt').value);if(!amount)return toast('Укажите сумму');
+  await api('/request',{kind:d.k,amount,note:$('note').value});toast('Заявка отправлена');await load();
+ },
+ cseed:async()=>{await api('/seed/client',{client_seed:$('cs').value});toast('Сид сохранён');await load()},
+ rot:async()=>{
+  const r=await api('/seed/rotate',{});
+  modal(`<h2>Старый серверный сид</h2><code>${r.revealed}</code><div class="mu" style="margin-top:8px">sha256 = ${r.old_hash.slice(0,16)}…<br>Новый хеш: ${r.new_hash.slice(0,16)}…</div><button class="full" style="margin-top:12px" data-a="close">Ок</button>`);
+ }
+};
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('[data-a]');if(!t)return;
+  try{await A[t.dataset.a](t.dataset)}catch(err){toast(err.message)}
+});
+if(!tg.initData){$('view').innerHTML='<div class="card">Откройте приложение через бота в Telegram.</div>'}
+else load().catch(e=>toast(e.message));
+</script></body></html>
