@@ -8,19 +8,28 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from aiogram import Bot, Dispatcher
+from aiogram.client.session.aiohttp import AiohttpSession
+from aiogram.client.telegram import TelegramAPIServer
 from aiogram.filters import CommandStart
 from aiogram.types import Message, WebAppInfo, InlineKeyboardMarkup, InlineKeyboardButton
 
 logging.basicConfig(level=logging.INFO)
 
-TOKEN = os.environ["TOKEN"]
-DATABASE_URL = os.environ["DATABASE_URL"]
-ADMIN_KEY = os.environ["ADMIN_KEY"]
-WEBAPP_URL = os.environ["WEBAPP_URL"].rstrip("/")
+TOKEN = os.environ["TOKEN"].strip()
+DATABASE_URL = os.environ["DATABASE_URL"].strip()
+ADMIN_KEY = os.environ["ADMIN_KEY"].strip()
+WEBAPP_URL = os.environ["WEBAPP_URL"].strip().rstrip("/")
 HOUSE_EDGE = float(os.getenv("HOUSE_EDGE", "0.05"))
 MAX_REQ = 10_000_000
 
-bot = Bot(TOKEN)
+API_BASE = os.getenv("API_BASE", "").strip().rstrip("/")
+if API_BASE:
+    session = AiohttpSession(api=TelegramAPIServer.from_base(API_BASE))
+    if os.getenv("API_INSECURE") == "1":
+        session._connector_init["ssl"] = False
+    bot = Bot(TOKEN, session=session)
+else:
+    bot = Bot(TOKEN)
 dp = Dispatcher()
 pool: asyncpg.Pool = None
 
