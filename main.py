@@ -1,5 +1,5 @@
 import os, hmac, hashlib, json, secrets, asyncio, time, logging
-from urllib.parse import parse_qsl
+from urllib.parse import parse_qsl, unquote
 from contextlib import asynccontextmanager
 
 import asyncpg
@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from aiogram import Bot, Dispatcher
 from aiogram.client.session.aiohttp import AiohttpSession
 from aiogram.client.telegram import TelegramAPIServer
-from aiogram.filters import CommandStart
+from aiogram.filters import CommandStart, Command
 from aiogram.types import Message, WebAppInfo, InlineKeyboardMarkup, InlineKeyboardButton
 
 logging.basicConfig(level=logging.INFO)
@@ -19,6 +19,7 @@ TOKEN = os.environ["TOKEN"].strip()
 DATABASE_URL = os.environ["DATABASE_URL"].strip()
 ADMIN_KEY = os.environ["ADMIN_KEY"].strip()
 WEBAPP_URL = os.environ["WEBAPP_URL"].strip().rstrip("/")
+ADMIN_IDS = {int(x) for x in os.getenv("ADMIN_IDS", "").replace(" ", "").split(",") if x}
 HOUSE_EDGE = float(os.getenv("HOUSE_EDGE", "0.05"))
 MAX_REQ = 10_000_000
 
@@ -82,8 +83,16 @@ async def init_db():
 
 @dp.message(CommandStart())
 async def start(m: Message):
-    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🐝 Открыть beedrop", web_app=WebAppInfo(url=WEBAPP_URL))]])
-    await m.answer("Добро пожаловать в beedrop! Кейсы и апгрейдер ниже 👇", reply_markup=kb)
+    rows = [[InlineKeyboardButton(text="🐝 Открыть beedrop", web_app=WebAppInfo(url=WEBAPP_URL))]]
+    if m.from_user.id in ADMIN_IDS:
+        rows.append([InlineKeyboardButton(text="🛠 Админ-панель", web_app=WebAppInfo(url=WEBAPP_URL + "/?admin=1"))])
+    await m.answer("Добро пожаловать в beedrop! Кейсы и апгрейдер ниже 👇",
+                   reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
+
+
+@dp.message(Command("id"))
+async def my_id(m: Message):
+    await m.answer(f"Ваш id: {m.from_user.id}")
 
 
 @asynccontextmanager
@@ -111,15 +120,30 @@ def sha(s: str) -> str:
     return hashlib.sha256(s.encode()).hexdigest()
 
 
-def auth(x_init_data: str = Header("")):
-    data = dict(parse_qsl(x_init_data, keep_blank_values=True))
-    h = data.pop("hash", None)
-    check = "\n".join(f"{k}={v}" for k, v in sorted(data.items()))
-    secret = hmac.new(b"WebAppData", TOKEN.encode(), hashlib.sha256).digest()
-    ok = h and hmac.compare_digest(hmac.new(secret, check.encode(), hashlib.sha256).hexdigest(), h)
-    if not ok or time.time() - int(data.get("auth_date", 0)) > 86400:
-        raise HTTPException(401, "Откройте приложение через Telegram")
-    return json.loads(data["user"])
+def sign_login(uid: int) -> str:
+    ts = int(time.time())
+    sig = hmac.new(b"login:" + TOKEN.encode(), f"{uid}:{ts}".encode(), hashlib.sha256).hexdigest()
+    return f"{uid}.{ts}.{sig}"
+
+
+def auth(x_init_data: str = Header(""), x_login: str = Header(""), x_name: str = Header("")):
+    if x_init_data:
+        data = dict(parse_qsl(x_init_data, keep_blank_values=True))
+        h = data.pop("hash", None)
+        check = "\n".join(f"{k}={v}" for k, v in sorted(data.items()))
+        secret = hmac.new(b"WebAppData", TOKEN.encode(), hashlib.sha256).digest()
+        ok = h and hmac.compare_digest(hmac.new(secret, check.encode(), hashlib.sha256).hexdigest(), h)
+        if not ok or time.time() - int(data.get("auth_date", 0)) > 86400:
+            raise HTTPException(401, "Откройте приложение через Telegram")
+        return json.loads(data["user"])
+    try:
+        uid, ts, sig = x_login.split(".")
+        good = hmac.new(b"login:" + TOKEN.encode(), f"{uid}:{ts}".encode(), hashlib.sha256).hexdigest()
+        if hmac.compare_digest(good, sig) and time.time() - int(ts) < 30 * 86400:
+            return {"id": int(uid), "first_name": unquote(x_name)[:40]}
+    except Exception:
+        pass
+    raise HTTPException(401, "Сессия устарела: отправьте боту /start и откройте приложение заново")
 
 
 FAILS: dict = {}
@@ -434,124 +458,4 @@ async def a_add_case(b: CaseIn):
 
 @app.post("/api/admin/cases/{cid}/toggle", dependencies=[Depends(admin)])
 async def a_toggle(cid: int):
-    await pool.execute("update cases set active = not active where id=$1", cid)
-    return {"ok": True}
-
-
-@app.get("/admin")
-async def admin_page():
-    return FileResponse("static/admin.html")
-
-
-app.mount("/", StaticFiles(directory="static", html=True), name="static")
-# ---- вход без initData (приватный Telegram) ----
-from urllib.parse import urlencode, unquote
-
-
-def sign_login(uid: int) -> str:
-    ts = int(time.time())
-    sig = hmac.new(b"login:" + TOKEN.encode(), f"{uid}:{ts}".encode(), hashlib.sha256).hexdigest()
-    return f"{uid}.{ts}.{sig}"
-
-
-def auth2(x_init_data: str = Header(""), x_login: str = Header(""), x_name: str = Header("")):
-    if x_init_data:
-        return auth(x_init_data)
-    try:
-        uid, ts, sig = x_login.split(".")
-        good = hmac.new(b"login:" + TOKEN.encode(), f"{uid}:{ts}".encode(), hashlib.sha256).hexdigest()
-        if hmac.compare_digest(good, sig) and time.time() - int(ts) < 30 * 86400:
-            return {"id": int(uid), "first_name": unquote(x_name)[:40]}
-    except Exception:
-        pass
-    raise HTTPException(401, "Сессия устарела: отправьте боту /start и откройте приложение заново")
-# ---- вход без initData (приватный Telegram) ----
-from urllib.parse import urlencode, unquote
-
-
-def sign_login(uid: int) -> str:
-    ts = int(time.time())
-    sig = hmac.new(b"login:" + TOKEN.encode(), f"{uid}:{ts}".encode(), hashlib.sha256).hexdigest()
-    return f"{uid}.{ts}.{sig}"
-
-
-def auth2(x_init_data: str = Header(""), x_login: str = Header(""), x_name: str = Header("")):
-    if x_init_data:
-        return auth(x_init_data)
-    try:
-        uid, ts, sig = x_login.split(".")
-        good = hmac.new(b"login:" + TOKEN.encode(), f"{uid}:{ts}".encode(), hashlib.sha256).hexdigest()
-        if hmac.compare_digest(good, sig) and time.time() - int(ts) < 30 * 86400:
-            return {"id": int(uid), "first_name": unquote(x_name)[:40]}
-    except Exception:
-        pass
-    raise HTTPException(401, "Сессия устарела: отправьте боту /start и откройте приложение заново")
-
-
-app.dependency_overrides[auth] = auth2
-
-dp.message.handlers.clear()
-
-
-@dp.message(CommandStart())
-async def start2(m: Message):
-    u = m.from_user
-    url = f"{WEBAPP_URL}/?" + urlencode({"t": sign_login(u.id), "n": (u.first_name or "")[:40]})
-    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🐝 Открыть beedrop", web_app=WebAppInfo(url=url))]])
-    await m.answer("Добро пожаловать в beedrop! Кейсы и апгрейдер ниже 👇", reply_markup=kb)# ---- оплата звёздами ----
-from aiogram import F, Router
-from aiogram.filters import Command
-from aiogram.types import CallbackQuery, LabeledPrice, PreCheckoutQuery
-
-pay_router = Router()
-STAR_PACKS = (50, 100, 250, 500)
-
-
-@pay_router.message(Command("deposit"))
-async def deposit(m: Message):
-    kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text=f"⭐ {s}", callback_data=f"dep:{s}")] for s in STAR_PACKS])
-    await m.answer("Выберите сумму пополнения:", reply_markup=kb)
-
-
-@pay_router.callback_query(F.data.startswith("dep:"))
-async def dep_pick(c: CallbackQuery):
-    s = int(c.data.split(":")[1])
-    if s not in STAR_PACKS:
-        return await c.answer("Неверная сумма", show_alert=True)
-    await c.answer()
-    await c.message.answer_invoice(
-        title=f"Пополнение {s} ⭐", description="Баланс Beedrop",
-        payload=f"dep:{s}", currency="XTR",
-        prices=[LabeledPrice(label="Баланс", amount=s)], provider_token="")
-
-
-@pay_router.pre_checkout_query()
-async def pre(q: PreCheckoutQuery):
-    await q.answer(ok=True)
-
-
-@pay_router.message(F.successful_payment)
-async def paid(m: Message):
-    sp = m.successful_payment
-    s = sp.total_amount
-    async with pool.acquire() as c, c.transaction():
-        await c.execute(
-            "create table if not exists stars_payments("
-            "charge_id text primary key, user_id bigint not null, "
-            "amount bigint not null, created timestamptz not null default now())")
-        ok = await c.fetchval(
-            "insert into stars_payments(charge_id,user_id,amount) values($1,$2,$3) "
-            "on conflict do nothing returning 1",
-            sp.telegram_payment_charge_id, m.from_user.id, s)
-        if not ok:
-            return
-        await c.execute(
-            "insert into users(id,name,server_seed) values($1,$2,$3) on conflict do nothing",
-            m.from_user.id, m.from_user.full_name, secrets.token_hex(32))
-        await c.execute("update users set balance=balance+$1 where id=$2", s, m.from_user.id)
-        await hist(c, m.from_user.id, "deposit", {"stars": s})
-    await m.answer(f"✅ Баланс пополнен на {s} ⭐")
-
-
-dp.include_router(pay_router)
+    await pool.execute("update cases set active = no
