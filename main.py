@@ -458,4 +458,13 @@ async def a_add_case(b: CaseIn):
 
 @app.post("/api/admin/cases/{cid}/toggle", dependencies=[Depends(admin)])
 async def a_toggle(cid: int):
-    await pool.execute("update cases set active = no
+    await pool.execute("update cases set active = not active where id=$1", cid)
+    return {"ok": True}
+
+
+@app.get("/admin")
+async def admin_page():
+    return FileResponse("static/admin.html")
+
+
+app.mount("/", StaticFiles(directory="static", html=True), name="static")
