@@ -498,7 +498,60 @@ async def start2(m: Message):
     u = m.from_user
     url = f"{WEBAPP_URL}/?" + urlencode({"t": sign_login(u.id), "n": (u.first_name or "")[:40]})
     kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🐝 Открыть beedrop", web_app=WebAppInfo(url=url))]])
-    await m.answer("Добро пожаловать в beedrop! Кейсы и апгрейдер ниже 👇", reply_markup=kb)
-create table if not exists stars_payments(
-  charge_id text primary key, user_id bigint not null,
-  amount bigint not null, created timestamptz not null default now());
+    await m.answer("Добро пожаловать в beedrop! Кейсы и апгрейдер ниже 👇", reply_markup=kb)# ---- оплата звёздами ----
+from aiogram import F, Router
+from aiogram.filters import Command
+from aiogram.types import CallbackQuery, LabeledPrice, PreCheckoutQuery
+
+pay_router = Router()
+STAR_PACKS = (50, 100, 250, 500)
+
+
+@pay_router.message(Command("deposit"))
+async def deposit(m: Message):
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=f"⭐ {s}", callback_data=f"dep:{s}")] for s in STAR_PACKS])
+    await m.answer("Выберите сумму пополнения:", reply_markup=kb)
+
+
+@pay_router.callback_query(F.data.startswith("dep:"))
+async def dep_pick(c: CallbackQuery):
+    s = int(c.data.split(":")[1])
+    if s not in STAR_PACKS:
+        return await c.answer("Неверная сумма", show_alert=True)
+    await c.answer()
+    await c.message.answer_invoice(
+        title=f"Пополнение {s} ⭐", description="Баланс Beedrop",
+        payload=f"dep:{s}", currency="XTR",
+        prices=[LabeledPrice(label="Баланс", amount=s)], provider_token="")
+
+
+@pay_router.pre_checkout_query()
+async def pre(q: PreCheckoutQuery):
+    await q.answer(ok=True)
+
+
+@pay_router.message(F.successful_payment)
+async def paid(m: Message):
+    sp = m.successful_payment
+    s = sp.total_amount
+    async with pool.acquire() as c, c.transaction():
+        await c.execute(
+            "create table if not exists stars_payments("
+            "charge_id text primary key, user_id bigint not null, "
+            "amount bigint not null, created timestamptz not null default now())")
+        ok = await c.fetchval(
+            "insert into stars_payments(charge_id,user_id,amount) values($1,$2,$3) "
+            "on conflict do nothing returning 1",
+            sp.telegram_payment_charge_id, m.from_user.id, s)
+        if not ok:
+            return
+        await c.execute(
+            "insert into users(id,name,server_seed) values($1,$2,$3) on conflict do nothing",
+            m.from_user.id, m.from_user.full_name, secrets.token_hex(32))
+        await c.execute("update users set balance=balance+$1 where id=$2", s, m.from_user.id)
+        await hist(c, m.from_user.id, "deposit", {"stars": s})
+    await m.answer(f"✅ Баланс пополнен на {s} ⭐")
+
+
+dp.include_router(pay_router)
