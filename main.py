@@ -499,4 +499,6 @@ async def start2(m: Message):
     url = f"{WEBAPP_URL}/?" + urlencode({"t": sign_login(u.id), "n": (u.first_name or "")[:40]})
     kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🐝 Открыть beedrop", web_app=WebAppInfo(url=url))]])
     await m.answer("Добро пожаловать в beedrop! Кейсы и апгрейдер ниже 👇", reply_markup=kb)
-
+create table if not exists stars_payments(
+  charge_id text primary key, user_id bigint not null,
+  amount bigint not null, created timestamptz not null default now());
