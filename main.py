@@ -1,5 +1,5 @@
 import os, hmac, hashlib, json, secrets, asyncio, time, logging
-from urllib.parse import parse_qsl, unquote
+from urllib.parse import parse_qsl, unquote, quote
 from contextlib import asynccontextmanager
 
 import asyncpg
@@ -81,11 +81,23 @@ async def init_db():
                     await c.execute("insert into case_items values($1,$2,$3)", cid, ids[iname], w)
 
 
+def sign_login(uid: int) -> str:
+    ts = int(time.time())
+    sig = hmac.new(b"login:" + TOKEN.encode(), f"{uid}:{ts}".encode(), hashlib.sha256).hexdigest()
+    return f"{uid}.{ts}.{sig}"
+
+
+def app_url(user, admin_mode=False):
+    name = f"{user.first_name or ''} {user.last_name or ''}".strip()
+    url = f"{WEBAPP_URL}/?t={sign_login(user.id)}&n={quote(name)}"
+    return url + "&admin=1" if admin_mode else url
+
+
 @dp.message(CommandStart())
 async def start(m: Message):
-    rows = [[InlineKeyboardButton(text="🐝 Открыть beedrop", web_app=WebAppInfo(url=WEBAPP_URL))]]
+    rows = [[InlineKeyboardButton(text="🐝 Открыть beedrop", web_app=WebAppInfo(url=app_url(m.from_user)))]]
     if m.from_user.id in ADMIN_IDS:
-        rows.append([InlineKeyboardButton(text="🛠 Админ-панель", web_app=WebAppInfo(url=WEBAPP_URL + "/?admin=1"))])
+        rows.append([InlineKeyboardButton(text="🛠 Админ-панель", web_app=WebAppInfo(url=app_url(m.from_user, True)))])
     await m.answer("Добро пожаловать в beedrop! Кейсы и апгрейдер ниже 👇",
                    reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
 
@@ -118,12 +130,6 @@ def roll(server_seed: str, client_seed: str, nonce: int) -> float:
 
 def sha(s: str) -> str:
     return hashlib.sha256(s.encode()).hexdigest()
-
-
-def sign_login(uid: int) -> str:
-    ts = int(time.time())
-    sig = hmac.new(b"login:" + TOKEN.encode(), f"{uid}:{ts}".encode(), hashlib.sha256).hexdigest()
-    return f"{uid}.{ts}.{sig}"
 
 
 def auth(x_init_data: str = Header(""), x_login: str = Header(""), x_name: str = Header("")):
@@ -452,19 +458,4 @@ async def a_add_case(b: CaseIn):
     async with pool.acquire() as c, c.transaction():
         cid = await c.fetchval("insert into cases(name,emoji,price) values($1,$2,$3) returning id", b.name, b.emoji, b.price)
         for d in b.drops:
-            await c.execute("insert into case_items values($1,$2,$3) on conflict do nothing", cid, d.item_id, d.weight)
-    return {"ok": True}
-
-
-@app.post("/api/admin/cases/{cid}/toggle", dependencies=[Depends(admin)])
-async def a_toggle(cid: int):
-    await pool.execute("update cases set active = not active where id=$1", cid)
-    return {"ok": True}
-
-
-@app.get("/admin")
-async def admin_page():
-    return FileResponse("static/admin.html")
-
-
-app.mount("/", StaticFiles(directory="static", html=True), name="static")
+            await c.execute("insert into case_items value
