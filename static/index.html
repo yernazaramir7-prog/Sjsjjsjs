@@ -165,6 +165,4 @@ else load().catch(e=>toast(e.message));
     const r=await fetch('/api'+p,{method:body?'POST':'GET',headers:{'X-Login':t,'X-Name':encodeURIComponent(n),'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
     const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.detail||'Ошибка');return d;
   };
-  load().catch(function(e){toast(e.message)});
-})();
-</
+  load().catch(function
