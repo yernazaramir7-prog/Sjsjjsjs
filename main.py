@@ -354,108 +354,14 @@ async def make_request(b: ReqIn, tg=Depends(auth)):
     return {"ok": True}
 
 
-@app.get("/api/admin/stats", dependencies=[Depends(admin)])
-async def a_stats():
-    r = await pool.fetchrow("select count(*) n, coalesce(sum(balance),0) bal from users")
-    p = await pool.fetchval("select count(*) from requests where status='pending'")
-    return {"users": r["n"], "balances": r["bal"], "pending": p}
+import admin_api
+
+app.include_router(admin_api.router)
 
 
-@app.get("/api/admin/requests", dependencies=[Depends(admin)])
-async def a_requests(status: str = "pending"):
-    rows = await pool.fetch("select r.*, u.name from requests r join users u on u.id=r.user_id where r.status=$1 order by r.id desc limit 100", status)
-    return [dict(r) for r in rows]
+@app.get("/admin")
+async def admin_page():
+    return FileResponse("static/admin.html")
 
 
-class ResolveIn(BaseModel):
-    approve: bool
-
-
-@app.post("/api/admin/requests/{rid}", dependencies=[Depends(admin)])
-async def a_resolve(rid: int, b: ResolveIn):
-    async with pool.acquire() as c, c.transaction():
-        r = await c.fetchrow("select * from requests where id=$1 for update", rid)
-        if not r or r["status"] != "pending":
-            raise HTTPException(400, "Заявка уже обработана")
-        await locked(c, r["user_id"])
-        if b.approve and r["kind"] == "deposit":
-            await c.execute("update users set balance=balance+$1 where id=$2", r["amount"], r["user_id"])
-        if not b.approve and r["kind"] == "withdraw":
-            await c.execute("update users set balance=balance+$1 where id=$2", r["amount"], r["user_id"])
-        await c.execute("update requests set status=$1 where id=$2", "approved" if b.approve else "rejected", rid)
-    verb = {"deposit": "Пополнение", "withdraw": "Вывод"}[r["kind"]]
-    await notify(r["user_id"], f'{verb} {r["amount"]} монет: {"одобрено ✅" if b.approve else "отклонено ❌"}')
-    return {"ok": True}
-
-
-@app.get("/api/admin/users", dependencies=[Depends(admin)])
-async def a_users(q: str = ""):
-    rows = await pool.fetch("select id,name,balance,nonce,created from users where name ilike $1 or id::text=$2 order by balance desc limit 50", f"%{q}%", q)
-    return [dict(r) for r in rows]
-
-
-class BalIn(BaseModel):
-    delta: int
-
-
-@app.post("/api/admin/users/{uid}/balance", dependencies=[Depends(admin)])
-async def a_balance(uid: int, b: BalIn):
-    async with pool.acquire() as c, c.transaction():
-        u = await locked(c, uid)
-        if not u or u["balance"] + b.delta < 0:
-            raise HTTPException(400, "Баланс не может быть отрицательным")
-        await c.execute("update users set balance=balance+$1 where id=$2", b.delta, uid)
-        await hist(c, uid, "admin", {"delta": b.delta})
-    return {"ok": True}
-
-
-class ItemIn(BaseModel):
-    name: str
-    emoji: str = "🎁"
-    price: int
-
-
-@app.get("/api/admin/items", dependencies=[Depends(admin)])
-async def a_items():
-    return [dict(r) for r in await pool.fetch("select * from items order by price")]
-
-
-@app.post("/api/admin/items", dependencies=[Depends(admin)])
-async def a_add_item(b: ItemIn):
-    if b.price <= 0:
-        raise HTTPException(400, "Цена должна быть > 0")
-    await pool.execute("insert into items(name,emoji,price) values($1,$2,$3)", b.name, b.emoji, b.price)
-    return {"ok": True}
-
-
-class DropIn(BaseModel):
-    item_id: int
-    weight: int
-
-
-class CaseIn(BaseModel):
-    name: str
-    emoji: str = "📦"
-    price: int
-    drops: list[DropIn]
-
-
-@app.get("/api/admin/cases", dependencies=[Depends(admin)])
-async def a_cases():
-    out = []
-    for cs in await pool.fetch("select * from cases order by id"):
-        rows = await pool.fetch("select i.name,i.emoji,i.price,ci.weight from case_items ci join items i on i.id=ci.item_id where ci.case_id=$1", cs["id"])
-        total = sum(r["weight"] for r in rows) or 1
-        ev = sum(r["price"] * r["weight"] for r in rows) / total
-        out.append({**dict(cs), "rtp": round(ev * 100 / cs["price"], 1), "items": [dict(r) for r in rows]})
-    return out
-
-
-@app.post("/api/admin/cases", dependencies=[Depends(admin)])
-async def a_add_case(b: CaseIn):
-    if b.price <= 0 or not b.drops or any(d.weight <= 0 for d in b.drops):
-        raise HTTPException(400, "Неверные данные кейса")
-    async with pool.acquire() as c, c.transaction():
-        cid = await c.fetchval("insert into cases(name,emoji,price) values($1,$2,$3) returning id", b.name, b.emoji, b.price)
-        for d in b.drops:
-            await c.execute("insert into case_items value
+app.mount("/", StaticFiles(directory="static", html=True), name="static")
