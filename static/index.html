@@ -82,7 +82,7 @@ const TABS=[['cases','📦','Кейсы'],['up','⚡','Апгрейд'],['inv','
 function render(){
   $('bal').textContent=S.me.balance;
   $('nav').innerHTML=TABS.map(([k,i,n])=>`<button data-a="tab" data-k="${k}" class="${S.tab===k?'on':''}"><span>${i}</span>${n}</button>`).join('');
-  ({cases:vCases,up:vUp,inv:vInv,wal:vWal,fair:vFair})[S.tab]();
+  ({cases:vCases,up:vUp,inv:vInv,wal:vWal,fair:vFair,adm:vAdm})[S.tab]();
 }
 function vCases(){
   $('view').innerHTML='<div class="grid">'+S.cases.map(c=>`<div class="card case" data-a="case" data-id="${c.id}"><div class="e">${esc(c.emoji)}</div><div class="n">${esc(c.name)}</div><div class="p">${CUR} ${c.price}</div></div>`).join('')+'</div>';
@@ -180,11 +180,10 @@ document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-a]');if(!t)return;
   try{await A[t.dataset.a](t.dataset)}catch(err){toast(err.message)}
 });
-if(!tg.initData&&!LT){$('view').innerHTML='<div class="card">Откройте приложение кнопкой из бота: напишите боту /start.</div>'}
-else load().catch(e=>{$('view').innerHTML='<div class="card">Ошибка: '+esc(e.message)+'</div>'});
-</script></body></html>
+
 // ---- АДМИН-ПАНЕЛЬ ----
-TABS.push(['adm','🛠','Админ']);
+// Вкладка появляется только если приложение открыто админ-кнопкой бота (?admin=1)
+if(Q.get('admin')){TABS.push(['adm','🛠','Админ']);S.tab='adm'}
 let ADM={key:'',stats:null,reqs:[],users:[],q:''};
 async function adminApi(p,body){
   const r=await fetch('/api/admin'+p,{method:body?'POST':'GET',headers:{'X-Admin-Key':ADM.key,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
@@ -232,11 +231,7 @@ Object.assign(A,{
  adm_add:d=>admChange(d.id,1),
  adm_sub:d=>admChange(d.id,-1)
 });
-const _render=render;
-render=function(){
-  if(S.tab!=='adm')return _render();
-  S.tab='cases';_render();S.tab='adm';
-  $('nav').innerHTML=TABS.map(([k,i,n])=>`<button data-a="tab" data-k="${k}" class="${S.tab===k?'on':''}"><span>${i}</span>${n}</button>`).join('');
-  vAdm();
-};
+
+if(!tg.initData&&!LT){$('view').innerHTML='<div class="card">Откройте приложение кнопкой из бота: напишите боту /start.</div>'}
+else load().catch(e=>{$('view').innerHTML='<div class="card">Ошибка: '+esc(e.message)+'</div>'});
 </script></body></html>
