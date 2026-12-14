@@ -4,50 +4,73 @@
 <title>beedrop</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{--bg:#14110a;--card:#201b10;--ac:#ffc400;--tx:#fff6dc;--mu:#a89a72;--ok:#4ade80;--bad:#f87171}
+:root{--bg:#0d0a04;--card:#1b160c;--card2:#251e0f;--ac:#ffc400;--ac2:#ff9d00;--tx:#fff6dc;--mu:#a89a72;--ok:#4ade80;--bad:#f87171;--line:rgba(255,196,0,.14)}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
-body{background:var(--bg);color:var(--tx);font:15px system-ui,sans-serif;padding:0 12px 88px}
-header{position:sticky;top:0;background:var(--bg);padding:12px 0;display:flex;justify-content:space-between;align-items:center;z-index:5}
-header b{font-size:19px}.bal{background:var(--card);padding:6px 12px;border-radius:20px;color:var(--ac);font-weight:700}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.card{background:var(--card);border-radius:14px;padding:12px;margin-bottom:10px}
-.case{text-align:center;cursor:pointer}.case .e{font-size:44px}.case .p{color:var(--ac);font-weight:700;margin-top:4px}
-.item{text-align:center;border:2px solid transparent;cursor:pointer}.item.sel{border-color:var(--ac)}
-.item .e{font-size:32px}.item small,.mu{color:var(--mu);font-size:13px}
-button{font:inherit;border:0;border-radius:10px;background:var(--ac);color:#000;font-weight:700;padding:11px 14px;cursor:pointer}
-button.g{background:#3a3320;color:var(--tx)}button:disabled{opacity:.4}.full{width:100%}
-input{font:inherit;border:1px solid #3a3320;background:#120f08;color:var(--tx);border-radius:10px;padding:10px;width:100%;margin-bottom:8px}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0e0b06;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:6}
-nav button{flex:1;background:none;color:var(--mu);font-size:12px;padding:6px 2px;font-weight:600}nav button.on{color:var(--ac)}nav span{display:block;font-size:20px}
-h2{font-size:16px;margin:6px 0 10px}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;padding:14px;z-index:10}
-.modal.on{display:flex}.box{background:var(--card);border-radius:16px;padding:16px;width:100%;max-width:420px;max-height:88vh;overflow:auto;text-align:center}
-.roll{position:relative;overflow:hidden;background:#0e0b06;border-radius:12px;margin:10px 0}
-.pin{position:absolute;left:50%;top:0;bottom:0;width:3px;background:var(--ac);z-index:2;transform:translateX(-50%)}
+body{background:radial-gradient(120% 60% at 50% -10%,#3a2a05 0%,var(--bg) 60%) fixed;color:var(--tx);font:15px system-ui,sans-serif;padding:0 14px 100px;min-height:100vh}
+header{position:sticky;top:0;padding:14px 0 10px;display:flex;justify-content:space-between;align-items:center;z-index:5;background:linear-gradient(var(--bg) 70%,transparent)}
+.logo{font-size:21px;font-weight:800;background:linear-gradient(90deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.bal{background:var(--card2);border:1px solid var(--line);padding:7px 14px;border-radius:22px;color:var(--ac);font-weight:800;box-shadow:0 0 18px rgba(255,196,0,.12)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+.case{text-align:center;cursor:pointer;background:radial-gradient(circle at 50% 0%,rgba(255,196,0,.22),transparent 65%),var(--card);transition:transform .15s}
+.case:active{transform:scale(.96)}
+.case .e{font-size:52px;display:inline-block;filter:drop-shadow(0 6px 10px rgba(255,160,0,.35));animation:fl 3s ease-in-out infinite}
+.case .n{font-weight:700;margin-top:4px}
+.case .p{display:inline-block;margin-top:8px;background:linear-gradient(90deg,var(--ac),var(--ac2));color:#000;font-weight:800;padding:5px 14px;border-radius:14px}
+@keyframes fl{50%{transform:translateY(-5px)}}
+.r1{--rc:#9aa3b2;--rg:rgba(154,163,178,.2)}.r2{--rc:#4da3ff;--rg:rgba(77,163,255,.25)}
+.r3{--rc:#b46bff;--rg:rgba(180,107,255,.28)}.r4{--rc:#ffc400;--rg:rgba(255,196,0,.32)}
+.item{text-align:center;cursor:pointer;border-bottom:3px solid var(--rc);background:radial-gradient(circle at 50% 0%,var(--rg),transparent 70%),var(--card);outline:2px solid transparent}
+.item.sel{outline-color:var(--ac)}
+.item .e{font-size:36px}.item small,.mu{color:var(--mu);font-size:13px}
+button{font:inherit;border:0;border-radius:12px;background:linear-gradient(90deg,var(--ac),var(--ac2));color:#000;font-weight:800;padding:12px 14px;cursor:pointer}
+button:active{transform:scale(.97)}
+button.g{background:var(--card2);color:var(--tx);border:1px solid var(--line)}button:disabled{opacity:.4}.full{width:100%}
+input{font:inherit;border:1px solid var(--line);background:#120d05;color:var(--tx);border-radius:12px;padding:12px;width:100%;margin-bottom:8px}
+nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;background:rgba(27,22,12,.92);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:22px;padding:6px;z-index:6}
+nav button{flex:1;background:none;color:var(--mu);font-size:11px;padding:7px 2px;font-weight:700;border-radius:16px}
+nav button.on{color:#000;background:linear-gradient(90deg,var(--ac),var(--ac2))}nav span{display:block;font-size:20px}
+h2{font-size:16px;margin:8px 0 10px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;padding:14px;z-index:10}
+.modal.on{display:flex}.box{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;width:100%;max-width:420px;max-height:88vh;overflow:auto;text-align:center}
+.roll{position:relative;overflow:hidden;background:#0a0703;border-radius:14px;margin:12px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.pin{position:absolute;left:50%;top:0;bottom:0;width:3px;background:var(--ac);box-shadow:0 0 12px var(--ac);z-index:2;transform:translateX(-50%)}
 .strip{display:flex;transition:transform 4.5s cubic-bezier(.1,.7,.1,1)}
-.tile{flex:0 0 96px;padding:12px 0;text-align:center}.tile .e{font-size:36px}
-.big{font-size:64px}.win{color:var(--ok)}.lose{color:var(--bad)}
-.odds{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #2c2616;text-align:left}
-.st{padding:3px 8px;border-radius:8px;font-size:12px;background:#3a3320}
+.tile{flex:0 0 96px;padding:14px 0;text-align:center;border-bottom:3px solid var(--rc);background:radial-gradient(circle at 50% 0%,var(--rg),transparent 70%)}
+.tile .e{font-size:38px}.tile small{color:var(--mu)}
+.big{font-size:72px;filter:drop-shadow(0 0 18px rgba(255,196,0,.5))}.pop{animation:pop .5s}
+@keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+.win{color:var(--ok)}.lose{color:var(--bad)}
+.odds{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #2c2616;text-align:left}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--rc);margin-right:6px}
+.st{padding:3px 8px;border-radius:8px;font-size:12px;background:var(--card2)}
 code{word-break:break-all;font-size:12px;color:var(--ac)}
-#toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--bad);color:#000;padding:10px 16px;border-radius:12px;font-weight:600;display:none;z-index:20;max-width:90%}
+#toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--bad);color:#000;padding:10px 16px;border-radius:14px;font-weight:700;display:none;z-index:20;max-width:90%}
 </style></head><body>
 <div id="toast"></div>
-<header><b>🐝 beedrop</b><div class="bal">🪙 <span id="bal">0</span></div></header>
+<header><div class="logo">🐝 beedrop</div><div class="bal">⭐ <span id="bal">0</span></div></header>
 <div id="view"></div>
 <nav id="nav"></nav>
 <div class="modal" id="modal"><div class="box" id="mbox"></div></div>
 
 <script>
-const tg=window.Telegram.WebApp;tg.ready();tg.expand();
+const tg=(window.Telegram&&window.Telegram.WebApp)||{initData:'',ready(){},expand(){},close(){}};
+try{tg.ready();tg.expand()}catch(e){}
+const CUR='⭐';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rar=p=>p>=1500?'r4':p>=500?'r3':p>=120?'r2':'r1';
 let S={me:null,cases:[],items:[],tab:'cases',sel:new Set(),target:null,busy:false};
+const Q=new URLSearchParams(location.search);
+let LT=Q.get('t')||'',LN=Q.get('n')||'';
+try{if(LT){localStorage.setItem('lt',LT);localStorage.setItem('ln',LN)}else{LT=localStorage.getItem('lt')||'';LN=localStorage.getItem('ln')||''}}catch(e){}
 async function api(p,body){
-  const r=await fetch('/api'+p,{method:body?'POST':'GET',headers:{'X-Init-Data':tg.initData,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  const h={'X-Init-Data':tg.initData||'','Content-Type':'application/json'};
+  if(LT){h['X-Login']=LT;h['X-Name']=encodeURIComponent(LN)}
+  const r=await fetch('/api'+p,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined});
   const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.detail||'Ошибка');return d;
 }
-function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2600)}
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2800)}
 function modal(h){$('mbox').innerHTML=h;$('modal').classList.add('on')}
 function closeModal(){$('modal').classList.remove('on');S.busy=false}
 async function load(){
@@ -55,18 +78,18 @@ async function load(){
   S.me=me;S.cases=cases;S.items=items;
   S.sel=new Set([...S.sel].filter(id=>me.inventory.some(i=>i.id==id)));render();
 }
-const TABS=[['cases','📦','Кейсы'],['up','⚡','Апгрейд'],['inv','🎒','Инвентарь'],['wal','🪙','Кошелёк'],['fair','🔒','Честность']];
+const TABS=[['cases','📦','Кейсы'],['up','⚡','Апгрейд'],['inv','🎒','Инвентарь'],['wal','⭐','Кошелёк'],['fair','🔒','Честность']];
 function render(){
   $('bal').textContent=S.me.balance;
   $('nav').innerHTML=TABS.map(([k,i,n])=>`<button data-a="tab" data-k="${k}" class="${S.tab===k?'on':''}"><span>${i}</span>${n}</button>`).join('');
   ({cases:vCases,up:vUp,inv:vInv,wal:vWal,fair:vFair})[S.tab]();
 }
 function vCases(){
-  $('view').innerHTML='<div class="grid">'+S.cases.map(c=>`<div class="card case" data-a="case" data-id="${c.id}"><div class="e">${esc(c.emoji)}</div><div>${esc(c.name)}</div><div class="p">🪙 ${c.price}</div></div>`).join('')+'</div>';
+  $('view').innerHTML='<div class="grid">'+S.cases.map(c=>`<div class="card case" data-a="case" data-id="${c.id}"><div class="e">${esc(c.emoji)}</div><div class="n">${esc(c.name)}</div><div class="p">${CUR} ${c.price}</div></div>`).join('')+'</div>';
 }
 function vInv(){
   const inv=S.me.inventory;
-  $('view').innerHTML=inv.length?'<div class="grid">'+inv.map(i=>`<div class="card item"><div class="e">${esc(i.emoji)}</div><div>${esc(i.name)}</div><small>🪙 ${i.price}</small><button class="g full" style="margin-top:8px;padding:8px" data-a="sell" data-id="${i.id}">Продать</button></div>`).join('')+'</div>':'<div class="card mu">Инвентарь пуст — откройте кейс</div>';
+  $('view').innerHTML=inv.length?'<div class="grid">'+inv.map(i=>`<div class="card item ${rar(i.price)}"><div class="e">${esc(i.emoji)}</div><div>${esc(i.name)}</div><small>${CUR} ${i.price}</small><button class="g full" style="margin-top:8px;padding:9px" data-a="sell" data-id="${i.id}">Продать</button></div>`).join('')+'</div>':'<div class="card mu">Инвентарь пуст — откройте кейс</div>';
 }
 function stake(){return S.me.inventory.filter(i=>S.sel.has(i.id)).reduce((s,i)=>s+i.price,0)}
 function vUp(){
@@ -74,18 +97,21 @@ function vUp(){
   const targets=S.items.filter(i=>i.price>st&&st/i.price*(1-S.me.house_edge)>=0.01);
   const tgt=S.items.find(i=>i.id==S.target&&i.price>st);
   const chance=tgt?(st/tgt.price*(1-S.me.house_edge)*100):0;
-  $('view').innerHTML=`<h2>1. Ваши предметы (${S.sel.size}) · 🪙 ${st}</h2>`+
-   (inv.length?'<div class="grid">'+inv.map(i=>`<div class="card item ${S.sel.has(i.id)?'sel':''}" data-a="usel" data-id="${i.id}"><div class="e">${esc(i.emoji)}</div><small>${esc(i.name)} · ${i.price}</small></div>`).join('')+'</div>':'<div class="card mu">Нет предметов для апгрейда</div>')+
-   `<h2>2. Цель</h2>`+(st?(targets.length?'<div class="grid">'+targets.map(i=>`<div class="card item ${tgt&&tgt.id==i.id?'sel':''}" data-a="utgt" data-id="${i.id}"><div class="e">${esc(i.emoji)}</div><small>${esc(i.name)} · ${i.price}</small></div>`).join('')+'</div>':'<div class="card mu">Нет подходящих целей</div>'):'<div class="card mu">Сначала выберите предметы</div>')+
-   `<div class="card" style="text-align:center"><div class="mu">Шанс (комиссия ${Math.round(S.me.house_edge*100)}%)</div><div style="font-size:30px;font-weight:800;color:var(--ac)">${chance.toFixed(2)}%</div><button class="full" style="margin-top:8px" data-a="upg" ${tgt?'':'disabled'}>Апгрейд</button></div>`;
+  $('view').innerHTML=`<h2>1. Ваши предметы (${S.sel.size}) · ${CUR} ${st}</h2>`+
+   (inv.length?'<div class="grid">'+inv.map(i=>`<div class="card item ${rar(i.price)} ${S.sel.has(i.id)?'sel':''}" data-a="usel" data-id="${i.id}"><div class="e">${esc(i.emoji)}</div><small>${esc(i.name)} · ${i.price}</small></div>`).join('')+'</div>':'<div class="card mu">Нет предметов для апгрейда</div>')+
+   `<h2>2. Цель</h2>`+(st?(targets.length?'<div class="grid">'+targets.map(i=>`<div class="card item ${rar(i.price)} ${tgt&&tgt.id==i.id?'sel':''}" data-a="utgt" data-id="${i.id}"><div class="e">${esc(i.emoji)}</div><small>${esc(i.name)} · ${i.price}</small></div>`).join('')+'</div>':'<div class="card mu">Нет подходящих целей</div>'):'<div class="card mu">Сначала выберите предметы</div>')+
+   `<div class="card" style="text-align:center"><div class="mu">Шанс (комиссия ${Math.round(S.me.house_edge*100)}%)</div><div style="font-size:34px;font-weight:800;color:var(--ac)">${chance.toFixed(2)}%</div><button class="full" style="margin-top:10px" data-a="upg" ${tgt?'':'disabled'}>⚡ Апгрейд</button></div>`;
 }
 function vWal(){
   const m=S.me,L={pending:'⏳',approved:'✅',rejected:'❌'};
-  $('view').innerHTML=`<div class="card"><h2>Заявка админу</h2>
-   <input id="amt" type="number" min="1" placeholder="Сумма в монетах">
-   <input id="note" maxlength="200" placeholder="Комментарий / реквизиты для связи">
-   <div class="grid"><button data-a="req" data-k="deposit">➕ Пополнить</button><button class="g" data-a="req" data-k="withdraw">➖ Вывести</button></div>
-   <div class="mu" style="margin-top:8px">Заявки обрабатывает админ вручную. При выводе монеты резервируются до решения.</div></div>
+  $('view').innerHTML=`<div class="card" style="text-align:center"><h2>Пополнение ${CUR}</h2>
+   <div class="mu" style="margin-bottom:10px">Пополняйте баланс звёздами прямо в чате с ботом: команда /deposit</div>
+   <button class="full" data-a="dep">${CUR} Пополнить через бота</button></div>
+   <div class="card"><h2>Вывод</h2>
+   <input id="amt" type="number" min="1" placeholder="Сумма в ${CUR}">
+   <input id="note" maxlength="200" placeholder="Комментарий / как с вами связаться">
+   <button class="g full" data-a="req" data-k="withdraw">➖ Заявка на вывод</button>
+   <div class="mu" style="margin-top:8px">Заявки обрабатывает админ вручную. При выводе сумма резервируется до решения.</div></div>
    <h2>Мои заявки</h2>`+(m.requests.length?m.requests.map(r=>`<div class="card"><b>${r.kind==='deposit'?'➕':'➖'} ${r.amount}</b> <span class="st">${L[r.status]} ${r.status}</span><div class="mu">${esc(r.note)}</div></div>`).join(''):'<div class="card mu">Заявок нет</div>');
 }
 function vFair(){
@@ -97,13 +123,13 @@ function vFair(){
    <button class="full" style="margin-top:8px" data-a="rot">Раскрыть сид и сменить</button>
    <div class="mu" style="margin-top:10px">Результат = HMAC-SHA256(серверный сид, «клиентский сид:nonce»), первые 13 hex-цифр / 16<sup>13</sup>. В кейсе число × сумма весов выбирает предмет (предметы по возрастанию id); в апгрейде выигрыш, если число меньше шанса. После раскрытия сида вы можете проверить все прошлые результаты.</div></div>
    <h2>Последние действия</h2>`+m.history.map(h=>{const d=h.detail;
-    const t=h.kind==='case'?`📦 ${esc(d.case)} → ${esc(d.emoji)} ${esc(d.item)} · nonce ${d.nonce}`:h.kind==='upgrade'?`⚡ ${d.stake} → ${esc(d.target)} · ${d.chance}% · выпало ${d.roll}% · ${d.win?'✅':'❌'} · nonce ${d.nonce}`:h.kind==='sell'?`💰 ${esc(d.item)} +${d.price}`:`🛠 админ ${d.delta>0?'+':''}${d.delta}`;
+    const t=h.kind==='case'?`📦 ${esc(d.case)} → ${esc(d.emoji)} ${esc(d.item)} · nonce ${d.nonce}`:h.kind==='upgrade'?`⚡ ${d.stake} → ${esc(d.target)} · ${d.chance}% · выпало ${d.roll}% · ${d.win?'✅':'❌'} · nonce ${d.nonce}`:h.kind==='sell'?`💰 ${esc(d.item)} +${d.price}`:h.kind==='deposit'?`⭐ пополнение +${d.stars}`:`🛠 админ ${d.delta>0?'+':''}${d.delta}`;
     return `<div class="card mu">${t}</div>`}).join('');
 }
 function spin(pool,win,done){
   const N=46,W=96,WI=40,tiles=[];
   for(let i=0;i<N;i++)tiles.push(i===WI?win:pool[Math.floor(Math.random()*pool.length)]);
-  modal(`<div class="roll"><div class="pin"></div><div class="strip" id="strip">${tiles.map(t=>`<div class="tile"><div class="e">${esc(t.emoji)}</div><small>${t.price}</small></div>`).join('')}</div></div><div class="mu">Открываем…</div>`);
+  modal(`<div class="roll"><div class="pin"></div><div class="strip" id="strip">${tiles.map(t=>`<div class="tile ${rar(t.price)}"><div class="e">${esc(t.emoji)}</div><small>${t.price}</small></div>`).join('')}</div></div><div class="mu">Открываем…</div>`);
   const st=$('strip'),w=st.parentElement.clientWidth,off=WI*W+W/2-w/2+(Math.random()*40-20);
   setTimeout(()=>{st.style.transform=`translateX(${-off}px)`},60);
   let fin=false;const f=()=>{if(!fin){fin=true;done()}};
@@ -113,15 +139,15 @@ const A={
  tab:d=>{S.tab=d.k;render()},
  case:d=>{
   const c=S.cases.find(x=>x.id==d.id);
-  modal(`<div class="big">${esc(c.emoji)}</div><h2>${esc(c.name)}</h2>`+c.items.map(i=>`<div class="odds"><span>${esc(i.emoji)} ${esc(i.name)} · 🪙 ${i.price}</span><b>${i.odds}%</b></div>`).join('')+
-   `<button class="full" style="margin-top:12px" data-a="open" data-id="${c.id}">Открыть за 🪙 ${c.price}</button><button class="g full" style="margin-top:8px" data-a="close">Закрыть</button>`);
+  modal(`<div class="big">${esc(c.emoji)}</div><h2>${esc(c.name)}</h2>`+c.items.map(i=>`<div class="odds ${rar(i.price)}"><span><span class="dot"></span>${esc(i.emoji)} ${esc(i.name)} · ${CUR} ${i.price}</span><b>${i.odds}%</b></div>`).join('')+
+   `<button class="full" style="margin-top:14px" data-a="open" data-id="${c.id}">Открыть за ${CUR} ${c.price}</button><button class="g full" style="margin-top:8px" data-a="close">Закрыть</button>`);
  },
  open:async d=>{
   if(S.busy)return;S.busy=true;
   try{
     const c=S.cases.find(x=>x.id==d.id),r=await api('/open',{case_id:c.id});
-    spin(c.items,r.item,()=>{modal(`<div class="big">${esc(r.item.emoji)}</div><h2 class="win">${esc(r.item.name)}</h2><div class="mu">🪙 ${r.item.price}</div>
-     <button class="full" style="margin-top:12px" data-a="sell" data-id="${r.inv_id}" data-close="1">Продать за 🪙 ${r.item.price}</button>
+    spin(c.items,r.item,()=>{modal(`<div class="big pop">${esc(r.item.emoji)}</div><h2 class="win">${esc(r.item.name)}</h2><div class="mu">${CUR} ${r.item.price}</div>
+     <button class="full" style="margin-top:14px" data-a="sell" data-id="${r.inv_id}" data-close="1">Продать за ${CUR} ${r.item.price}</button>
      <button class="g full" style="margin-top:8px" data-a="close">В инвентарь</button>`);load()});
   }catch(e){S.busy=false;closeModal();toast(e.message)}
  },
@@ -134,11 +160,12 @@ const A={
   try{
     const r=await api('/upgrade',{inv_ids:[...S.sel],target_item_id:S.target});
     S.sel.clear();S.target=null;
-    modal(`<div class="big">${r.win?esc(r.item.emoji):'💥'}</div><h2 class="${r.win?'win':'lose'}">${r.win?'Успех: '+esc(r.item.name):'Не повезло'}</h2>
-     <div class="mu">Шанс ${r.chance}% · выпало ${r.roll}%</div><button class="full" style="margin-top:12px" data-a="close">Ок</button>`);
+    modal(`<div class="big pop">${r.win?esc(r.item.emoji):'💥'}</div><h2 class="${r.win?'win':'lose'}">${r.win?'Успех: '+esc(r.item.name):'Не повезло'}</h2>
+     <div class="mu">Шанс ${r.chance}% · выпало ${r.roll}%</div><button class="full" style="margin-top:14px" data-a="close">Ок</button>`);
     await load();
   }catch(e){S.busy=false;toast(e.message)}
  },
+ dep:()=>{toast('Напишите боту /deposit');setTimeout(()=>{try{tg.close()}catch(e){}},1400)},
  req:async d=>{
   const amount=parseInt($('amt').value);if(!amount)return toast('Укажите сумму');
   await api('/request',{kind:d.k,amount,note:$('note').value});toast('Заявка отправлена');await load();
@@ -146,23 +173,13 @@ const A={
  cseed:async()=>{await api('/seed/client',{client_seed:$('cs').value});toast('Сид сохранён');await load()},
  rot:async()=>{
   const r=await api('/seed/rotate',{});
-  modal(`<h2>Старый серверный сид</h2><code>${r.revealed}</code><div class="mu" style="margin-top:8px">sha256 = ${r.old_hash.slice(0,16)}…<br>Новый хеш: ${r.new_hash.slice(0,16)}…</div><button class="full" style="margin-top:12px" data-a="close">Ок</button>`);
+  modal(`<h2>Старый серверный сид</h2><code>${r.revealed}</code><div class="mu" style="margin-top:8px">sha256 = ${r.old_hash.slice(0,16)}…<br>Новый хеш: ${r.new_hash.slice(0,16)}…</div><button class="full" style="margin-top:14px" data-a="close">Ок</button>`);
  }
 };
 document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-a]');if(!t)return;
   try{await A[t.dataset.a](t.dataset)}catch(err){toast(err.message)}
 });
-if(!tg.initData){$('view').innerHTML='<div class="card">Откройте приложение через бота в Telegram.</div>'}
-else load().catch(e=>toast(e.message));
+if(!tg.initData&&!LT){$('view').innerHTML='<div class="card">Откройте приложение кнопкой из бота: напишите боту /start.</div>'}
+else load().catch(e=>{$('view').innerHTML='<div class="card">Ошибка: '+esc(e.message)+'</div>'});
 </script></body></html>
-<script>
-(function(){
-  var t=new URLSearchParams(location.search).get('t');
-  if(!t||tg.initData)return;
-  var n=new URLSearchParams(location.search).get('n')||'';
-  api=async function(p,body){
-    const r=await fetch('/api'+p,{method:body?'POST':'GET',headers:{'X-Login':t,'X-Name':encodeURIComponent(n),'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
-    const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.detail||'Ошибка');return d;
-  };
-  load().catch(function
