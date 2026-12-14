@@ -183,3 +183,60 @@ document.addEventListener('click',async e=>{
 if(!tg.initData&&!LT){$('view').innerHTML='<div class="card">Откройте приложение кнопкой из бота: напишите боту /start.</div>'}
 else load().catch(e=>{$('view').innerHTML='<div class="card">Ошибка: '+esc(e.message)+'</div>'});
 </script></body></html>
+// ---- АДМИН-ПАНЕЛЬ ----
+TABS.push(['adm','🛠','Админ']);
+let ADM={key:'',stats:null,reqs:[],users:[],q:''};
+async function adminApi(p,body){
+  const r=await fetch('/api/admin'+p,{method:body?'POST':'GET',headers:{'X-Admin-Key':ADM.key,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.detail||'Ошибка');return d;
+}
+async function admLoad(){
+  const [st,rq]=await Promise.all([adminApi('/stats'),adminApi('/requests?status=pending')]);
+  ADM.stats=st;ADM.reqs=rq;
+}
+async function admUsers(){ADM.users=await adminApi('/users?q='+encodeURIComponent(ADM.q))}
+function vAdm(){
+  if(!ADM.key){
+    $('view').innerHTML='<div class="card"><h2>🛠 Админ-панель</h2><input id="apw" type="password" placeholder="Пароль админа"><button class="full" data-a="adm_in">Войти</button></div>';
+    return;
+  }
+  const st=ADM.stats||{users:0,balances:0,pending:0};
+  $('view').innerHTML=`<div class="card"><h2>🛠 Админ-панель</h2><div class="mu">Игроков: ${st.users} · сумма балансов: ⭐ ${st.balances} · заявок: ${st.pending}</div></div>
+  <div class="card"><h2>Пополнить себе</h2><input id="aself" type="number" placeholder="Сколько ⭐ начислить себе"><button class="full" data-a="adm_self">➕ Начислить мне</button></div>
+  <h2>Заявки</h2>`+
+  (ADM.reqs.length?ADM.reqs.map(r=>`<div class="card"><b>${r.kind==='deposit'?'➕ Пополнение':'➖ Вывод'} ⭐ ${r.amount}</b><div class="mu">${esc(r.name)} · id ${r.user_id}</div><div class="mu">${esc(r.note)}</div><div class="grid" style="margin-top:8px"><button data-a="adm_ok" data-id="${r.id}">✅ Одобрить</button><button class="g" data-a="adm_no" data-id="${r.id}">❌ Отклонить</button></div></div>`).join(''):'<div class="card mu">Новых заявок нет</div>')+
+  `<h2>Игроки</h2><div class="card"><input id="aq" placeholder="Имя или id" value="${esc(ADM.q)}"><input id="adel" type="number" placeholder="Сумма ⭐ для выдачи или списания"><button class="g full" data-a="adm_find">🔍 Найти игроков</button></div>`+
+  ADM.users.map(u=>`<div class="card"><b>${esc(u.name)}</b> <span class="mu">id ${u.id}</span><div>⭐ ${u.balance}</div><div class="grid" style="margin-top:8px"><button data-a="adm_add" data-id="${u.id}">➕ Выдать</button><button class="g" data-a="adm_sub" data-id="${u.id}">➖ Списать</button></div></div>`).join('')+
+  '<button class="g full" data-a="adm_out">Выйти из админки</button>';
+}
+async function admChange(id,sign){
+  const v=parseInt($('adel').value);if(!v)return toast('Укажите сумму');
+  await adminApi('/users/'+id+'/balance',{delta:sign*v});
+  await admUsers();await admLoad();await load();toast('Готово');
+}
+Object.assign(A,{
+ adm_in:async()=>{
+  ADM.key=$('apw').value.trim();
+  try{await admLoad()}catch(e){ADM.key='';throw e}
+  render();
+ },
+ adm_out:()=>{ADM={key:'',stats:null,reqs:[],users:[],q:''};render()},
+ adm_self:async()=>{
+  const v=parseInt($('aself').value);if(!v)return toast('Укажите сумму');
+  await adminApi('/users/'+S.me.id+'/balance',{delta:v});
+  await admLoad();await load();toast('Начислено');
+ },
+ adm_ok:async d=>{await adminApi('/requests/'+d.id,{approve:true});await admLoad();render();toast('Одобрено')},
+ adm_no:async d=>{await adminApi('/requests/'+d.id,{approve:false});await admLoad();render();toast('Отклонено')},
+ adm_find:async()=>{ADM.q=$('aq').value;await admUsers();render()},
+ adm_add:d=>admChange(d.id,1),
+ adm_sub:d=>admChange(d.id,-1)
+});
+const _render=render;
+render=function(){
+  if(S.tab!=='adm')return _render();
+  S.tab='cases';_render();S.tab='adm';
+  $('nav').innerHTML=TABS.map(([k,i,n])=>`<button data-a="tab" data-k="${k}" class="${S.tab===k?'on':''}"><span>${i}</span>${n}</button>`).join('');
+  vAdm();
+};
+</script></body></html>
