@@ -236,4 +236,11 @@ Object.assign(A,{
  },
  adm_ok:async d=>{await adminApi('/requests/'+d.id,{approve:true});await admLoad();render();toast('Одобрено')},
  adm_no:async d=>{await adminApi('/requests/'+d.id,{approve:false});await admLoad();render();toast('Отклонено')},
- adm_find:async()=>{ADM.q=$('aq').value;ADM.amt=$('adel').value
+  adm_find:async()=>{ADM.q=$('aq').value;ADM.amt=$('adel').value;await admUsers();render()},
+ adm_add:d=>admChange(d.id,1),
+ adm_sub:d=>admChange(d.id,-1)
+});
+
+if(!tg.initData&&!LT){$('view').innerHTML='<div class="card">Откройте приложение кнопкой из бота: напишите боту /start.</div>'}
+else load().catch(e=>{$('view').innerHTML='<div class="card">Ошибка: '+esc(e.message)+'</div>'});
+</script></body></html>
