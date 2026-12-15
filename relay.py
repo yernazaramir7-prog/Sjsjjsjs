@@ -11,7 +11,9 @@ async def notify_withdraw(rid, tg, amount, note):
     kb = InlineKeyboardMarkup(inline_keyboard=[[
         InlineKeyboardButton(text="✅ Выплачено", callback_data=f"rq:ok:{rid}"),
         InlineKeyboardButton(text="❌ Отклонить", callback_data=f"rq:no:{rid}")]])
-    text = f"➖ Вывод #{rid}\n⭐ {amount}\nИгрок: {tg.get('first_name', '')} (id {tg['id']})\nКомментарий: {note or '—'}"
+    uname = await M.pool.fetchval("select username from users where id=$1", tg["id"])
+    who = f"@{uname}" if uname else "без юзернейма"
+    text = f"➖ Вывод #{rid}\n⭐ {amount}\nИгрок: {tg.get('first_name', '')} ({who}, id {tg['id']})\nКомментарий: {note or '—'}"
     for uid in RELAY_IDS:
         try:
             await M.bot.send_message(uid, text, reply_markup=kb)
