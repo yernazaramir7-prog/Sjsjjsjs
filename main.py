@@ -71,6 +71,7 @@ SEED_CASES = [("Старт", "📦", 100, {"Конфета": 40, "Кепка": 3
 async def init_db():
     async with pool.acquire() as c:
         await c.execute(SCHEMA)
+        await c.execute("alter table users add column if not exists username text not null default ''")
         if await c.fetchval("select count(*) from items") == 0:
             ids = {}
             for n, e, p in SEED_ITEMS:
@@ -95,6 +96,10 @@ def app_url(user, admin_mode=False):
 
 @dp.message(CommandStart())
 async def start(m: Message):
+    await pool.execute(
+        "insert into users(id,name,server_seed,username) values($1,$2,$3,$4) "
+        "on conflict(id) do update set username=excluded.username",
+        m.from_user.id, (m.from_user.full_name or "")[:60], secrets.token_hex(32), m.from_user.username or "")
     rows = [[InlineKeyboardButton(text="🐝 Открыть beedrop", web_app=WebAppInfo(url=app_url(m.from_user)))]]
     if m.from_user.id in ADMIN_IDS:
         rows.append([InlineKeyboardButton(text="🛠 Админ-панель", web_app=WebAppInfo(url=app_url(m.from_user, True)))])
