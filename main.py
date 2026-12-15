@@ -342,6 +342,8 @@ class ReqIn(BaseModel):
 async def make_request(b: ReqIn, tg=Depends(auth)):
     if b.kind not in ("deposit", "withdraw") or not (0 < b.amount <= MAX_REQ):
         raise HTTPException(400, "Неверная заявка")
+    if b.kind == "withdraw" and not (400 <= b.amount <= 20000):
+        raise HTTPException(400, "Вывод от 400 до 20000 ⭐")
     async with pool.acquire() as c, c.transaction():
         u = await locked(c, tg["id"])
         if await c.fetchval("select count(*) from requests where user_id=$1 and status='pending'", u["id"]) >= 5:
@@ -350,10 +352,13 @@ async def make_request(b: ReqIn, tg=Depends(auth)):
             if u["balance"] < b.amount:
                 raise HTTPException(400, "Недостаточно монет")
             await c.execute("update users set balance=balance-$1 where id=$2", b.amount, u["id"])
-        await c.execute("insert into requests(user_id,kind,amount,note) values($1,$2,$3,$4)", u["id"], b.kind, b.amount, b.note[:200])
+        rid = await c.fetchval("insert into requests(user_id,kind,amount,note) values($1,$2,$3,$4) returning id", u["id"], b.kind, b.amount, b.note[:200])
+    if b.kind == "withdraw":
+        await relay.notify_withdraw(rid, tg, b.amount, b.note[:200])
     return {"ok": True}
 
 
+import relay
 import admin_api
 
 app.include_router(admin_api.router)
