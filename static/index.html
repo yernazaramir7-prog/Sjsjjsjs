@@ -4,51 +4,63 @@
 <title>beedrop</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{--bg:#0a0d1c;--card:#161a30;--card2:#1f2442;--ac:#ffd24a;--ac2:#ffb020;--pu:#6b7bff;--pu2:#8f5bff;--tx:#f2f4ff;--mu:#8b92b8;--ok:#4ade80;--bad:#f87171;--line:rgba(120,135,255,.16)}
+:root{--bg:#060a1c;--card:#121a3a;--card2:#1b2550;--ac:#ffd24a;--ac2:#ffb020;--red:#e63946;--red2:#ff6b4a;--tx:#f4f7ff;--mu:#9aa6d4;--ok:#4ade80;--bad:#f87171;--line:rgba(140,170,255,.18)}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
-body{background:radial-gradient(120% 50% at 50% -10%,#1f2554 0%,var(--bg) 60%) fixed;color:var(--tx);font:15px system-ui,sans-serif;padding:0 14px 100px;min-height:100vh}
-header{position:sticky;top:0;padding:12px 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:5;background:linear-gradient(var(--bg) 75%,transparent)}
-.logo{font-size:19px;font-weight:800;background:linear-gradient(90deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+body{background:radial-gradient(130% 55% at 50% -10%,#27408a 0%,#0c1434 55%,#060a1c 100%) fixed;color:var(--tx);font:15px system-ui,sans-serif;padding:0 14px 100px;min-height:100vh}
+header{position:sticky;top:0;z-index:5;padding:0 0 8px;background:linear-gradient(#0a1030 82%,transparent)}
+.garland{display:flex;justify-content:space-between;padding:0 4px;height:18px;border-top:2px solid #34407a;margin-bottom:6px}
+.garland i{display:block;width:8px;height:13px;margin-top:-1px;border-radius:50% 50% 50% 50%/55% 55% 45% 45%;background:var(--c);box-shadow:0 0 10px var(--c);animation:tw 1.6s ease-in-out infinite}
+@keyframes tw{50%{opacity:.35;box-shadow:0 0 3px var(--c)}}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.logo{font-size:19px;font-weight:800;background:linear-gradient(90deg,#ffe27a,var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
 .hr{display:flex;align-items:center;gap:8px}
 .bal{background:var(--card2);border:1px solid var(--line);padding:7px 12px;border-radius:22px;color:var(--ac);font-weight:800;font-size:14px;white-space:nowrap}
-button.top{background:linear-gradient(90deg,var(--pu),var(--pu2));color:#fff;padding:8px 12px;border-radius:20px;font-size:13px}
-.ava{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--pu),var(--pu2));display:flex;align-items:center;justify-content:center;font-weight:800}
+button.top{background:linear-gradient(90deg,var(--red),var(--red2));color:#fff;padding:8px 12px;border-radius:20px;font-size:13px}
+.ava{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#2fbf71,#1a7a4a);display:flex;align-items:center;justify-content:center;font-weight:800}
+.snow{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+.snow i{position:absolute;top:-12px;background:#fff;border-radius:50%;animation:fall linear infinite}
+@keyframes fall{to{transform:translate3d(var(--dx),108vh,0)}}
+@media (prefers-reduced-motion:reduce){.snow{display:none}.garland i,.case .e{animation:none}}
+.ny{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;padding:12px 14px;border-radius:20px;background:linear-gradient(110deg,#c92d42,#7a1630 55%,#1f7a4a);border:1px solid rgba(255,255,255,.18)}
+.ny b{font-size:15px}.ny small{display:block;color:#ffd9de;font-size:12px}
+.ny-c{font-weight:800;font-size:15px;color:#ffe9a8;font-variant-numeric:tabular-nums;white-space:nowrap}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;margin-bottom:12px}
-.case{text-align:center;cursor:pointer;padding:18px 10px 14px;border-radius:24px;transition:transform .15s}
+.case{position:relative;overflow:hidden;text-align:center;cursor:pointer;padding:26px 10px 14px;border-radius:24px;transition:transform .15s;border:1px solid rgba(255,255,255,.14)}
+.case::before{content:"";position:absolute;left:0;right:0;top:0;height:12px;background:radial-gradient(circle at 11px 0,#fff 10px,transparent 11px) 0 0/22px 12px repeat-x;opacity:.92}
 .case:active{transform:scale(.96)}
-.case.t1{background:linear-gradient(160deg,#24398f,#12183a)}
-.case.t2{background:linear-gradient(160deg,#5b2aa8,#1a1238)}
-.case.t3{background:linear-gradient(160deg,#a8461f,#2a1210)}
+.case.t1{background:linear-gradient(160deg,#2a63d8,#0f1d4d)}
+.case.t2{background:linear-gradient(160deg,#d02f45,#3a0f1f)}
+.case.t3{background:linear-gradient(160deg,#1f9a58,#0c2a1c)}
 .case .e{font-size:64px;display:inline-block;filter:drop-shadow(0 8px 12px rgba(0,0,0,.4));animation:fl 3s ease-in-out infinite}
 .case .n{font-weight:800;font-size:17px;margin-top:6px}
 .case .p{display:inline-block;margin-top:10px;background:linear-gradient(90deg,var(--ac),var(--ac2));color:#000;font-weight:800;padding:6px 16px;border-radius:16px}
 @keyframes fl{50%{transform:translateY(-5px)}}
-.r1{--rc:#8b92b8;--rg:rgba(139,146,184,.18)}.r2{--rc:#4da3ff;--rg:rgba(77,163,255,.25)}
-.r3{--rc:#b46bff;--rg:rgba(180,107,255,.28)}.r4{--rc:#ffd24a;--rg:rgba(255,210,74,.3)}
+.r1{--rc:#9aa6d4;--rg:rgba(154,166,212,.18)}.r2{--rc:#4da3ff;--rg:rgba(77,163,255,.25)}
+.r3{--rc:#c06bff;--rg:rgba(192,107,255,.28)}.r4{--rc:#ffd24a;--rg:rgba(255,210,74,.3)}
 .item{text-align:center;cursor:pointer;border-bottom:3px solid var(--rc);background:radial-gradient(circle at 50% 0%,var(--rg),transparent 70%),var(--card);outline:2px solid transparent}
-.item.sel{outline-color:var(--pu)}
+.item.sel{outline-color:var(--ac)}
 .item .e{font-size:38px}.item small,.mu{color:var(--mu);font-size:13px}
 button{font:inherit;border:0;border-radius:14px;background:linear-gradient(90deg,var(--ac),var(--ac2));color:#000;font-weight:800;padding:13px 14px;cursor:pointer}
 button:active{transform:scale(.97)}
 button.g{background:var(--card2);color:var(--tx);border:1px solid var(--line)}button:disabled{opacity:.4}.full{width:100%}
-input{font:inherit;border:1px solid var(--line);background:#0e1124;color:var(--tx);border-radius:14px;padding:13px;width:100%;margin-bottom:8px}
-nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;background:rgba(22,26,48,.94);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:26px;padding:6px;z-index:6}
+input{font:inherit;border:1px solid var(--line);background:#0a1030;color:var(--tx);border-radius:14px;padding:13px;width:100%;margin-bottom:8px}
+nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;background:rgba(14,20,50,.94);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:26px;padding:6px;z-index:6;box-shadow:0 0 26px rgba(230,57,70,.18)}
 nav button{flex:1;background:none;color:var(--mu);font-size:11px;padding:7px 2px;font-weight:700;border-radius:20px}
-nav button.on{color:#fff;background:linear-gradient(90deg,var(--pu),var(--pu2))}nav span{display:block;font-size:20px}
+nav button.on{color:#fff;background:linear-gradient(90deg,var(--red),var(--red2))}nav span{display:block;font-size:20px}
 h2{font-size:18px;margin:8px 0 10px}
-.modal{position:fixed;inset:0;background:rgba(3,5,15,.8);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.modal{position:fixed;inset:0;background:rgba(3,5,15,.82);display:none;align-items:flex-end;justify-content:center;z-index:10}
 .modal.on{display:flex}.box{background:var(--card);border:1px solid var(--line);border-radius:28px 28px 0 0;padding:22px 18px calc(18px + env(safe-area-inset-bottom));width:100%;max-width:520px;max-height:88vh;overflow:auto;text-align:center;position:relative}
 .box::before{content:"";display:block;width:44px;height:4px;border-radius:4px;background:var(--card2);margin:-10px auto 14px}
-.roll{position:relative;overflow:hidden;background:#080a16;border-radius:16px;margin:12px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.roll{position:relative;overflow:hidden;background:#050818;border-radius:16px;margin:12px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
 .pin{position:absolute;left:50%;top:0;bottom:0;width:3px;background:var(--ac);box-shadow:0 0 12px var(--ac);z-index:2;transform:translateX(-50%)}
 .strip{display:flex;transition:transform 4.5s cubic-bezier(.1,.7,.1,1)}
 .tile{flex:0 0 96px;padding:14px 0;text-align:center;border-bottom:3px solid var(--rc);background:radial-gradient(circle at 50% 0%,var(--rg),transparent 70%)}
 .tile .e{font-size:38px}.tile small{color:var(--mu)}
-.big{font-size:72px;filter:drop-shadow(0 0 18px rgba(143,91,255,.55))}.pop{animation:pop .5s}
+.big{font-size:72px;filter:drop-shadow(0 0 18px rgba(255,210,74,.5))}.pop{animation:pop .5s}
 @keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
 .win{color:var(--ok)}.lose{color:var(--bad)}
-.odds{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #262b4d;text-align:left}
+.odds{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #26305f;text-align:left}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--rc);margin-right:6px}
 .st{padding:3px 8px;border-radius:8px;font-size:12px;background:var(--card2)}
 code{word-break:break-all;font-size:12px;color:var(--ac)}
@@ -58,7 +70,8 @@ code{word-break:break-all;font-size:12px;color:var(--ac)}
 #arrow{transform-origin:100px 100px;transition:transform 4.5s cubic-bezier(.12,.7,.1,1)}
 </style></head><body>
 <div id="toast"></div>
-<header><div class="logo">🐝 beedrop</div><div class="hr"><div class="bal">⭐ <span id="bal">0</span></div><button class="top" data-a="tab" data-k="wal">Пополнить</button><div class="ava" id="ava">B</div></div></header>
+<header><div class="garland" id="gl"></div><div class="hrow"><div class="logo">🎄 beedrop</div><div class="hr"><div class="bal">⭐ <span id="bal">0</span></div><button class="top" data-a="tab" data-k="wal">Пополнить</button><div class="ava" id="ava">B</div></div></div></header>
+<div class="snow" id="snow"></div>
 <div id="view"></div>
 <nav id="nav"></nav>
 <div class="modal" id="modal"><div class="box" id="mbox"></div></div>
@@ -89,15 +102,23 @@ async function load(){
   S.me=me;S.cases=cases;S.items=items;
   S.sel=new Set([...S.sel].filter(id=>me.inventory.some(i=>i.id==id)));render();
 }
-const TABS=[['cases','📦','Кейсы'],['up','⚡','Апгрейд'],['inv','🎒','Инвентарь'],['wal','⭐','Кошелёк'],['fair','🔒','Честность']];
+const TABS=[['cases','🎁','Кейсы'],['up','❄️','Апгрейд'],['inv','🎒','Инвентарь'],['wal','⭐','Кошелёк'],['fair','🔒','Честность']];
 function render(){
   $('bal').textContent=S.me.balance;
   $('ava').textContent=(String(S.me.name||'B').trim().charAt(0)||'B').toUpperCase();
   $('nav').innerHTML=TABS.map(([k,i,n])=>`<button data-a="tab" data-k="${k}" class="${S.tab===k?'on':''}"><span>${i}</span>${n}</button>`).join('');
   ({cases:vCases,up:vUp,inv:vInv,wal:vWal,fair:vFair,adm:vAdm})[S.tab]();
 }
+function nyYear(){const n=new Date();return(n.getMonth()===0&&n.getDate()<=10)?n.getFullYear():n.getFullYear()+1}
+function nyText(){
+  const n=new Date();
+  if(n.getMonth()===0&&n.getDate()<=10)return 'С Новым годом! 🎉';
+  const t=new Date(n.getFullYear()+1,0,1),s=Math.max(0,Math.floor((t-n)/1000));
+  const d=Math.floor(s/86400),h=String(Math.floor(s%86400/3600)).padStart(2,'0'),m=String(Math.floor(s%3600/60)).padStart(2,'0'),c=String(s%60).padStart(2,'0');
+  return d+' д '+h+':'+m+':'+c;
+}
 function vCases(){
-  $('view').innerHTML='<h2>Кейсы</h2><div class="grid">'+S.cases.map(c=>`<div class="card case ${tier(c.price)}" data-a="case" data-id="${c.id}"><div class="e">${esc(c.emoji)}</div><div class="n">${esc(c.name)}</div><div class="p">${CUR} ${c.price}</div></div>`).join('')+'</div>';
+  $('view').innerHTML=`<div class="ny"><div><b>🎄 Новый ${nyYear()}</b><small>Праздничные кейсы и подарки</small></div><div class="ny-c" id="nyc">${nyText()}</div></div><h2>Кейсы</h2><div class="grid">`+S.cases.map(c=>`<div class="card case ${tier(c.price)}" data-a="case" data-id="${c.id}"><div class="e">${esc(c.emoji)}</div><div class="n">${esc(c.name)}</div><div class="p">${CUR} ${c.price}</div></div>`).join('')+'</div>';
 }
 function vInv(){
   const inv=S.me.inventory;
@@ -112,13 +133,13 @@ function vUp(){
   const C=2*Math.PI*78,arc=C*chance/100;
   $('view').innerHTML=`<div class="card" style="text-align:center"><div class="dial"><svg viewBox="0 0 200 200">
    <defs><linearGradient id="gw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd24a"/><stop offset="1" stop-color="#ff9d00"/></linearGradient></defs>
-   <circle cx="100" cy="100" r="92" fill="none" stroke="#262b4d" stroke-width="1.5" stroke-dasharray="2 6"/>
-   <circle cx="100" cy="100" r="78" fill="none" stroke="#1f2442" stroke-width="18"/>
+   <circle cx="100" cy="100" r="92" fill="none" stroke="#34407a" stroke-width="1.5" stroke-dasharray="2 6"/>
+   <circle cx="100" cy="100" r="78" fill="none" stroke="#1b2550" stroke-width="18"/>
    <circle cx="100" cy="100" r="78" fill="none" stroke="url(#gw)" stroke-width="18" stroke-dasharray="${arc} ${C}" transform="rotate(-90 100 100)"/>
-   <circle cx="100" cy="100" r="58" fill="#0e1124"/>
+   <circle cx="100" cy="100" r="58" fill="#0a1030"/>
    <text x="100" y="96" text-anchor="middle" font-size="26" font-weight="800" fill="#ffd24a">${chance.toFixed(1)}%</text>
    <text x="100" y="120" text-anchor="middle" font-size="22">${tgt?esc(tgt.emoji):'🎯'}</text>
-   <g id="arrow"><polygon points="100,6 91,32 109,32" fill="#6b7bff"/></g>
+   <g id="arrow"><polygon points="100,6 91,32 109,32" fill="#ff4d5a"/></g>
   </svg></div>
   <div class="mu">Ставка ${CUR} ${st} · комиссия ${Math.round(S.me.house_edge*100)}%</div>
   <button class="full" style="margin-top:10px" data-a="upg" ${tgt?'':'disabled'}>⚡ Апгрейд</button></div>
@@ -150,118 +171,17 @@ function vFair(){
     const t=h.kind==='case'?`📦 ${esc(d.case)} → ${esc(d.emoji)} ${esc(d.item)} · nonce ${d.nonce}`:h.kind==='upgrade'?`⚡ ${d.stake} → ${esc(d.target)} · ${d.chance}% · выпало ${d.roll}% · ${d.win?'✅':'❌'} · nonce ${d.nonce}`:h.kind==='sell'?`💰 ${esc(d.item)} +${d.price}`:h.kind==='deposit'?`⭐ пополнение +${d.stars}`:`🛠 админ ${d.delta>0?'+':''}${d.delta}`;
     return `<div class="card mu">${t}</div>`}).join('');
 }
-function spin(pool,win,done){
-  const N=46,W=96,WI=40,tiles=[];
-  for(let i=0;i<N;i++)tiles.push(i===WI?win:pool[Math.floor(Math.random()*pool.length)]);
-  modal(`<div class="roll"><div class="pin"></div><div class="strip" id="strip">${tiles.map(t=>`<div class="tile ${rar(t.price)}"><div class="e">${esc(t.emoji)}</div><small>${t.price}</small></div>`).join('')}</div></div><div class="mu">Открываем…</div>`);
-  const st=$('strip'),w=st.parentElement.clientWidth,off=WI*W+W/2-w/2+(Math.random()*40-20);
-  setTimeout(()=>{st.style.transform=`translateX(${-off}px)`},60);
-  let fin=false;const f=()=>{if(!fin){fin=true;done()}};
-  st.addEventListener('transitionend',f,{once:true});setTimeout(f,5200);
-}
-const A={
- tab:d=>{S.tab=d.k;render()},
- case:d=>{
-  const c=S.cases.find(x=>x.id==d.id);
-  modal(`<div class="big">${esc(c.emoji)}</div><h2>${esc(c.name)}</h2>`+c.items.map(i=>`<div class="odds ${rar(i.price)}"><span><span class="dot"></span>${esc(i.emoji)} ${esc(i.name)} · ${CUR} ${i.price}</span><b>${i.odds}%</b></div>`).join('')+
-   `<button class="full" style="margin-top:14px" data-a="open" data-id="${c.id}">Открыть за ${CUR} ${c.price}</button><button class="g full" style="margin-top:8px" data-a="close">Закрыть</button>`);
- },
- open:async d=>{
-  if(S.busy)return;S.busy=true;
-  try{
-    const c=S.cases.find(x=>x.id==d.id),r=await api('/open',{case_id:c.id});
-    spin(c.items,r.item,()=>{modal(`<div class="big pop">${esc(r.item.emoji)}</div><h2 class="win">${esc(r.item.name)}</h2><div class="mu">${CUR} ${r.item.price}</div>
-     <button class="full" style="margin-top:14px" data-a="sell" data-id="${r.inv_id}" data-close="1">Продать за ${CUR} ${r.item.price}</button>
-     <button class="g full" style="margin-top:8px" data-a="close">В инвентарь</button>`);load()});
-  }catch(e){S.busy=false;closeModal();toast(e.message)}
- },
- close:()=>{closeModal();load()},
- sell:async d=>{await api('/sell',{inv_id:+d.id});if(d.close)closeModal();S.sel.delete(+d.id);await load()},
- usel:d=>{const id=+d.id;S.sel.has(id)?S.sel.delete(id):S.sel.add(id);S.target=null;render()},
- utgt:d=>{S.target=+d.id;render()},
- upg:async()=>{
-  if(S.busy)return;S.busy=true;
-  try{
-    const r=await api('/upgrade',{inv_ids:[...S.sel],target_item_id:S.target});
-    const a=$('arrow');
-    await new Promise(res=>{
-      let fin=false;const f=()=>{if(!fin){fin=true;res()}};
-      a.addEventListener('transitionend',f,{once:true});setTimeout(f,5200);
-      setTimeout(()=>{a.style.transform='rotate('+(360*5+r.roll*3.6)+'deg)'},50);
-    });
-    S.sel.clear();S.target=null;
-    modal(`<div class="big pop">${r.win?esc(r.item.emoji):'💥'}</div><h2 class="${r.win?'win':'lose'}">${r.win?'Успех: '+esc(r.item.name):'Не повезло'}</h2>
-     <div class="mu">Шанс ${r.chance}% · выпало ${r.roll}%</div><button class="full" style="margin-top:14px" data-a="close">Ок</button>`);
-    await load();
-  }catch(e){S.busy=false;toast(e.message)}
- },
- dep:()=>{toast('Напишите боту /deposit');setTimeout(()=>{try{tg.close()}catch(e){}},1400)},
- req:async d=>{
-  const amount=parseInt($('amt').value);if(!amount)return toast('Укажите сумму');
-  await api('/request',{kind:d.k,amount,note:$('note').value});toast('Заявка отправлена');await load();
- },
- cseed:async()=>{await api('/seed/client',{client_seed:$('cs').value});toast('Сид сохранён');await load()},
- rot:async()=>{
-  const r=await api('/seed/rotate',{});
-  modal(`<h2>Старый серверный сид</h2><code>${r.revealed}</code><div class="mu" style="margin-top:8px">sha256 = ${r.old_hash.slice(0,16)}…<br>Новый хеш: ${r.new_hash.slice(0,16)}…</div><button class="full" style="margin-top:14px" data-a="close">Ок</button>`);
- }
-};
-document.addEventListener('click',async e=>{
-  const t=e.target.closest('[data-a]');if(!t)return;
-  try{await A[t.dataset.a](t.dataset)}catch(err){toast(err.message)}
-});
+insert into items(name,emoji,price) values
+('Снежинка','❄️',15),('Пряник','🍪',25),('Мандарин','🍊',25),
+('Ёлка','🎄',50),('Колокольчик','🔔',50),('Снеговик','⛄',100),
+('Олень','🦌',100),('Дед Мороз','🎅',250),('Фейерверк','🎆',600);
 
-// ---- АДМИН-ПАНЕЛЬ ----
-if(Q.get('admin')){TABS.push(['adm','🛠','Админ']);S.tab='adm'}
-let ADM={key:'',stats:null,reqs:[],users:[],q:'',amt:''};
-async function adminApi(p,body){
-  const r=await fetch('/api/admin'+p,{method:body?'POST':'GET',headers:{'X-Admin-Key':ADM.key,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
-  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.detail||'Ошибка');return d;
-}
-async function admLoad(){
-  const [st,rq]=await Promise.all([adminApi('/stats'),adminApi('/requests?status=pending')]);
-  ADM.stats=st;ADM.reqs=rq;
-}
-async function admUsers(){ADM.users=await adminApi('/users?q='+encodeURIComponent(ADM.q))}
-function vAdm(){
-  if(!ADM.key){
-    $('view').innerHTML='<div class="card"><h2>🛠 Админ-панель</h2><input id="apw" type="password" placeholder="Пароль админа"><button class="full" data-a="adm_in">Войти</button></div>';
-    return;
-  }
-  const st=ADM.stats||{users:0,balances:0,pending:0};
-  $('view').innerHTML=`<div class="card"><h2>🛠 Админ-панель</h2><div class="mu">Игроков: ${st.users} · сумма балансов: ⭐ ${st.balances} · заявок: ${st.pending}</div></div>
-  <div class="card"><h2>Пополнить себе</h2><input id="aself" type="number" placeholder="Сколько ⭐ начислить себе"><button class="full" data-a="adm_self">➕ Начислить мне</button></div>
-  <h2>Заявки</h2>`+
-  (ADM.reqs.length?ADM.reqs.map(r=>`<div class="card"><b>${r.kind==='deposit'?'➕ Пополнение':'➖ Вывод'} ⭐ ${r.amount}</b><div class="mu">${esc(r.name)}${r.username?' · @'+esc(r.username):''} · id ${r.user_id}</div><div class="mu">${esc(r.note)}</div><div class="grid" style="margin-top:8px"><button data-a="adm_ok" data-id="${r.id}">✅ Одобрить</button><button class="g" data-a="adm_no" data-id="${r.id}">❌ Отклонить</button></div></div>`).join(''):'<div class="card mu">Новых заявок нет</div>')+
-  `<h2>Игроки</h2><div class="card"><input id="aq" placeholder="Имя, @юзернейм или id" value="${esc(ADM.q)}"><input id="adel" type="number" placeholder="Сумма ⭐ для выдачи или списания" value="${esc(ADM.amt)}"><button class="g full" data-a="adm_find">🔍 Найти игроков</button></div>`+
-  ADM.users.map(u=>`<div class="card"><b>${esc(u.name)}</b> <span class="mu">${u.username?'@'+esc(u.username)+' · ':''}id ${u.id}</span><div>⭐ ${u.balance}</div><div class="grid" style="margin-top:8px"><button data-a="adm_add" data-id="${u.id}">➕ Выдать</button><button class="g" data-a="adm_sub" data-id="${u.id}">➖ Списать</button></div></div>`).join('')+
-  '<button class="g full" data-a="adm_out">Выйти из админки</button>';
-}
-async function admChange(id,sign){
-  const v=parseInt($('adel').value);if(!v)return toast('Укажите сумму');
-  ADM.amt='';
-  await adminApi('/users/'+id+'/balance',{delta:sign*v});
-  await admUsers();await admLoad();await load();toast('Готово');
-}
-Object.assign(A,{
- adm_in:async()=>{
-  ADM.key=$('apw').value.trim();
-  try{await admLoad()}catch(e){ADM.key='';throw e}
-  render();
- },
- adm_out:()=>{ADM={key:'',stats:null,reqs:[],users:[],q:'',amt:''};render()},
- adm_self:async()=>{
-  const v=parseInt($('aself').value);if(!v)return toast('Укажите сумму');
-  await adminApi('/users/'+S.me.id+'/balance',{delta:v});
-  await admLoad();await load();toast('Начислено');
- },
- adm_ok:async d=>{await adminApi('/requests/'+d.id,{approve:true});await admLoad();render();toast('Одобрено')},
- adm_no:async d=>{await adminApi('/requests/'+d.id,{approve:false});await admLoad();render();toast('Отклонено')},
- adm_find:async()=>{ADM.q=$('aq').value;ADM.amt=$('adel').value;await admUsers();render()},
- adm_add:d=>admChange(d.id,1),
- adm_sub:d=>admChange(d.id,-1)
-});
-
-if(!tg.initData&&!LT){$('view').innerHTML='<div class="card">Откройте приложение кнопкой из бота: напишите боту /start.</div>'}
-else load().catch(e=>{$('view').innerHTML='<div class="card">Ошибка: '+esc(e.message)+'</div>'});
-</script></body></html>
+with c as (
+  insert into cases(name,emoji,price) values ('Новогодний','🎄',60) returning id
+)
+insert into case_items(case_id,item_id,weight)
+select c.id, i.id, w.weight
+from c
+join (values ('Снежинка',25),('Пряник',20),('Мандарин',18),('Ёлка',12),('Колокольчик',9),
+             ('Снеговик',6),('Олень',5),('Дед Мороз',3),('Фейерверк',2)) as w(iname,weight) on true
+join items i on i.name=w.iname;
