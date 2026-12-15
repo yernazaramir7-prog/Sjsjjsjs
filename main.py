@@ -363,6 +363,7 @@ async def make_request(b: ReqIn, tg=Depends(auth)):
     return {"ok": True}
 
 
+import deposit
 import relay
 import admin_api
 
