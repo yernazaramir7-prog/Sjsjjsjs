@@ -14,7 +14,7 @@ async def a_stats():
 
 @router.get("/requests")
 async def a_requests(status: str = "pending"):
-    rows = await M.pool.fetch("select r.*, u.name from requests r join users u on u.id=r.user_id where r.status=$1 order by r.id desc limit 100", status)
+    rows = await M.pool.fetch("select r.*, u.name, u.username from requests r join users u on u.id=r.user_id where r.status=$1 order by r.id desc limit 100", status)
     return [dict(r) for r in rows]
 
 
@@ -41,7 +41,7 @@ async def a_resolve(rid: int, b: ResolveIn):
 
 @router.get("/users")
 async def a_users(q: str = ""):
-    rows = await M.pool.fetch("select id,name,balance,nonce,created from users where name ilike $1 or id::text=$2 order by balance desc limit 50", f"%{q}%", q)
+    rows = await M.pool.fetch("select id,name,username,balance,nonce,created from users where name ilike $1 or username ilike $1 or id::text=$2 order by balance desc limit 50", f"%{q}%", q)
     return [dict(r) for r in rows]
 
 
@@ -117,3 +117,4 @@ async def a_add_case(b: CaseIn):
 async def a_toggle(cid: int):
     await M.pool.execute("update cases set active = not active where id=$1", cid)
     return {"ok": True}
+    
