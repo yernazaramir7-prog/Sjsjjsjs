@@ -351,7 +351,7 @@ async def make_request(b: ReqIn, tg=Depends(auth)):
         raise HTTPException(400, "Вывод от 400 до 20000 ⭐")
     async with pool.acquire() as c, c.transaction():
         u = await locked(c, tg["id"])
-        if await c.fetchval("select count(*) from requests where user_id=$1 and status='pending'", u["id"]) >= 5:
+        if await c.fetchval("select count(*) from requests where user_id=$1 and status='pending'", u["id"]) >= 1:
             raise HTTPException(400, "Слишком много открытых заявок")
         if b.kind == "withdraw":
             if u["balance"] < b.amount:
