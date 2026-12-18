@@ -46,8 +46,8 @@ button:active{transform:scale(.97)}
 button.g{background:var(--card2);color:var(--tx);border:1px solid var(--line)}button:disabled{opacity:.4}.full{width:100%}
 input{font:inherit;border:1px solid var(--line);background:#0a1030;color:var(--tx);border-radius:14px;padding:13px;width:100%;margin-bottom:8px}
 nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;background:rgba(14,20,50,.94);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:26px;padding:6px;z-index:6;box-shadow:0 0 26px rgba(230,57,70,.18)}
-nav button{flex:1;background:none;color:var(--mu);font-size:10px;padding:7px 1px;font-weight:700;border-radius:20px}
-nav button.on{color:#fff;background:linear-gradient(90deg,var(--red),var(--red2))}nav span{display:block;font-size:19px}
+nav button{flex:1;background:none;color:var(--mu);font-size:11px;padding:7px 2px;font-weight:700;border-radius:20px}
+nav button.on{color:#fff;background:linear-gradient(90deg,var(--red),var(--red2))}nav span{display:block;font-size:20px}
 h2{font-size:18px;margin:8px 0 10px}
 .modal{position:fixed;inset:0;background:rgba(3,5,15,.82);display:none;align-items:flex-end;justify-content:center;z-index:10}
 .modal.on{display:flex}.box{background:var(--card);border:1px solid var(--line);border-radius:28px 28px 0 0;padding:22px 18px calc(18px + env(safe-area-inset-bottom));width:100%;max-width:520px;max-height:88vh;overflow:auto;text-align:center;position:relative}
@@ -84,8 +84,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rar=p=>p>=1000?'r4':p>=250?'r3':p>=50?'r2':'r1';
 const tier=p=>p>=500?'t3':p>=100?'t2':'t1';
-let S={me:null,cases:[],items:[],tab:'cases',sel:new Set(),target:null,busy:false,sbusy:false};
-let ADM={key:'',stats:null,reqs:[],users:[],q:''};
+let S={me:null,cases:[],items:[],tab:'cases',sel:new Set(),target:null,busy:false};
 const Q=new URLSearchParams(location.search);
 let LT=Q.get('t')||'',LN=Q.get('n')||'';
 try{if(LT){localStorage.setItem('lt',LT);localStorage.setItem('ln',LN)}else{LT=localStorage.getItem('lt')||'';LN=localStorage.getItem('ln')||''}}catch(e){}
@@ -95,24 +94,15 @@ async function api(p,body){
   const r=await fetch('/api'+p,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined});
   const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.detail||'Ошибка');return d;
 }
-async function adminApi(p,body){
-  const h={'X-Admin-Key':ADM.key,'X-Init-Data':tg.initData||'','Content-Type':'application/json'};
-  if(LT){h['X-Login']=LT;h['X-Name']=encodeURIComponent(LN)}
-  const r=await fetch('/api/admin'+p,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined});
-  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.detail||'Ошибка');return d;
-}
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2800)}
 function modal(h){$('mbox').innerHTML=h;$('modal').classList.add('on')}
 function closeModal(){$('modal').classList.remove('on');S.busy=false}
-function askModal(html,yesLabel,yesAttrs){
-  modal(html+`<button class="full" style="margin-top:14px" ${yesAttrs}>${yesLabel}</button><button class="g full" style="margin-top:8px" data-a="close">Отмена</button>`);
-}
 async function load(){
   const [me,cases,items]=await Promise.all([api('/me'),api('/cases'),api('/items')]);
   S.me=me;S.cases=cases;S.items=items;
   S.sel=new Set([...S.sel].filter(id=>me.inventory.some(i=>i.id==id)));render();
 }
-const TABS=[['cases','🎁','Кейсы'],['up','❄️','Апгрейд'],['inv','🎒','Инвентарь'],['wal','⭐','Кошелёк'],['fair','🔒','Честность'],['adm','🛠','Админ']];
+const TABS=[['cases','🎁','Кейсы'],['up','❄️','Апгрейд'],['inv','🎒','Инвентарь'],['wal','⭐','Кошелёк'],['fair','🔒','Честность']];
 function render(){
   $('bal').textContent=S.me.balance;
   $('ava').textContent=(String(S.me.name||'B').trim().charAt(0)||'B').toUpperCase();
@@ -163,7 +153,7 @@ function vWal(){
    <div class="mu" style="margin-bottom:10px">Пополняйте баланс звёздами прямо в чате с ботом: команда /deposit</div>
    <button class="full" data-a="dep">${CUR} Пополнить через бота</button></div>
    <div class="card"><h2>Вывод</h2>
-   <input id="amt" type="number" min="1" placeholder="Сумма в ${CUR}">
+   <input id="amt" type="number" min="1" placeholder="Сумма в ${CUR} (от 400 до 20000)">
    <input id="note" maxlength="200" placeholder="Комментарий / как с вами связаться">
    <button class="g full" data-a="req" data-k="withdraw">➖ Заявка на вывод</button>
    <div class="mu" style="margin-top:8px">Заявки обрабатывает админ вручную. При выводе сумма резервируется до решения.</div></div>
@@ -181,145 +171,3 @@ function vFair(){
     const t=h.kind==='case'?`📦 ${esc(d.case)} → ${esc(d.emoji)} ${esc(d.item)} · nonce ${d.nonce}`:h.kind==='upgrade'?`⚡ ${d.stake} → ${esc(d.target)} · ${d.chance}% · выпало ${d.roll}% · ${d.win?'✅':'❌'} · nonce ${d.nonce}`:h.kind==='sell'?`💰 ${esc(d.item)} +${d.price}`:h.kind==='deposit'?`⭐ пополнение +${d.stars}`:`🛠 админ ${d.delta>0?'+':''}${d.delta}`;
     return `<div class="card mu">${t}</div>`}).join('');
 }
-function vAdm(){
-  if(!ADM.key){
-    $('view').innerHTML='<div class="card"><h2>🛠 Админ-панель</h2><input id="apw" type="password" placeholder="Пароль админа"><button class="full" data-a="adm_in">Войти</button></div>';
-    return;
-  }
-  const st=ADM.stats||{users:0,balances:0,pending:0};
-  $('view').innerHTML=`<div class="card"><h2>🛠 Админ-панель</h2><div class="mu">Игроков: ${st.users} · сумма балансов: ${CUR} ${st.balances} · заявок: ${st.pending}</div></div>
-  <div class="card"><h2>Пополнить себе</h2><input id="aself" type="number" placeholder="Сколько ${CUR} начислить себе"><button class="full" data-a="adm_self">➕ Начислить мне</button></div>
-  <h2>Заявки</h2>`+
-  (ADM.reqs.length?ADM.reqs.map(r=>`<div class="card"><b>${r.kind==='deposit'?'➕ Пополнение':'➖ Вывод'} ${CUR} ${r.amount}</b><div class="mu">${esc(r.name)} · id ${r.user_id}</div><div class="mu">${esc(r.note)}</div><div class="grid" style="margin-top:8px"><button data-a="adm_ok" data-id="${r.id}">✅ Одобрить</button><button class="g" data-a="adm_no" data-id="${r.id}">❌ Отклонить</button></div></div>`).join(''):'<div class="card mu">Новых заявок нет</div>')+
-  `<h2>Игроки</h2><div class="card"><input id="aq" placeholder="Имя или id" value="${esc(ADM.q)}"><input id="adel" type="number" placeholder="Сумма ${CUR} для выдачи или списания"><button class="g full" data-a="adm_find">🔍 Найти игроков</button></div>`+
-  ADM.users.map(u=>`<div class="card"><b>${esc(u.name)}</b> <span class="mu">id ${u.id}</span><div>${CUR} ${u.balance}</div><div class="grid" style="margin-top:8px"><button data-a="adm_add" data-id="${u.id}">➕ Выдать</button><button class="g" data-a="adm_sub" data-id="${u.id}">➖ Списать</button></div></div>`).join('')+
-  '<button class="g full" data-a="adm_out">Выйти из админки</button>';
-}
-async function admLoad(){
-  const [st,rq]=await Promise.all([adminApi('/stats'),adminApi('/requests?status=pending')]);
-  ADM.stats=st;ADM.reqs=rq;
-}
-async function admUsers(){ADM.users=await adminApi('/users?q='+encodeURIComponent(ADM.q))}
-async function admChange(id,sign){
-  const v=parseInt($('adel').value);if(!v)return toast('Укажите сумму');
-  await adminApi('/users/'+id+'/balance',{delta:sign*v});
-  await admUsers();await admLoad();await load();toast('Готово');
-}
-function spin(pool,win,done){
-  const N=46,W=96,WI=40,tiles=[];
-  for(let i=0;i<N;i++)tiles.push(i===WI?win:pool[Math.floor(Math.random()*pool.length)]);
-  modal(`<div class="roll"><div class="pin"></div><div class="strip" id="strip">${tiles.map(t=>`<div class="tile ${rar(t.price)}"><div class="e">${esc(t.emoji)}</div><small>${t.price}</small></div>`).join('')}</div></div><div class="mu">Открываем…</div>`);
-  const st=$('strip'),w=st.parentElement.clientWidth,off=WI*W+W/2-w/2+(Math.random()*40-20);
-  setTimeout(()=>{st.style.transform=`translateX(${-off}px)`},60);
-  let fin=false;const f=()=>{if(!fin){fin=true;done()}};
-  st.addEventListener('transitionend',f,{once:true});setTimeout(f,5200);
-}
-const A={
- tab:d=>{S.tab=d.k;render()},
- case:d=>{
-  const c=S.cases.find(x=>x.id==d.id);
-  modal(`<div class="big">${esc(c.emoji)}</div><h2>${esc(c.name)}</h2>`+c.items.map(i=>`<div class="odds ${rar(i.price)}"><span><span class="dot"></span>${esc(i.emoji)} ${esc(i.name)} · ${CUR} ${i.price}</span><b>${i.odds}%</b></div>`).join('')+
-   `<button class="full" style="margin-top:14px" data-a="open" data-id="${c.id}">Открыть за ${CUR} ${c.price}</button><button class="g full" style="margin-top:8px" data-a="close">Закрыть</button>`);
- },
- open:async d=>{
-  if(S.busy)return;S.busy=true;
-  let c,r;
-  try{c=S.cases.find(x=>x.id==d.id);r=await api('/open',{case_id:c.id})}
-  catch(e){S.busy=false;closeModal();toast(e.message);return}
-  try{
-   spin(c.items,r.item,()=>{
-    modal(`<div class="big pop">${esc(r.item.emoji)}</div><h2 class="win">${esc(r.item.name)}</h2><div class="mu">${CUR} ${r.item.price}</div>
-     <button class="full" style="margin-top:14px" data-a="close">🎒 В инвентарь</button>
-     <button class="g full" style="margin-top:8px" data-a="sell" data-id="${r.inv_id}">Продать за ${CUR} ${r.item.price}</button>`);
-    load().catch(()=>{});
-   });
-  }catch(e){closeModal();load().catch(()=>{})}
- },
- close:()=>{closeModal();load().catch(()=>{})},
- sell:async d=>{
-  let it=S.me.inventory.find(i=>i.id==d.id);
-  if(!it){await load();it=S.me.inventory.find(i=>i.id==d.id)}
-  if(!it)return toast('Предмет не найден');
-  askModal(`<div class="big">${esc(it.emoji)}</div><h2>Продать «${esc(it.name)}»?</h2><div class="mu">Вы получите ${CUR} ${it.price}. Отменить нельзя.</div>`,`Да, продать за ${CUR} ${it.price}`,`data-a="sell_yes" data-id="${it.id}"`);
- },
- sell_yes:async d=>{
-  if(S.sbusy)return;S.sbusy=true;
-  try{await api('/sell',{inv_id:+d.id});S.sel.delete(+d.id);toast('Продано')}
-  catch(e){toast(e.message)}
-  S.sbusy=false;closeModal();
-  try{await load()}catch(e){}
- },
- usel:d=>{const id=+d.id;S.sel.has(id)?S.sel.delete(id):S.sel.add(id);S.target=null;render()},
- utgt:d=>{S.target=+d.id;render()},
- upg:()=>{
-  const items=S.me.inventory.filter(i=>S.sel.has(i.id));
-  const tgt=S.items.find(i=>i.id==S.target);
-  if(!items.length||!tgt)return toast('Выберите предметы и цель');
-  const st=items.reduce((s,i)=>s+i.price,0);
-  const ch=(st/tgt.price*(1-S.me.house_edge)*100).toFixed(1);
-  askModal(`<h2>Апгрейд до ${esc(tgt.emoji)} ${esc(tgt.name)}</h2><div class="mu">Ставка: ${items.length} шт. на ${CUR} ${st}<br>Шанс: ${ch}%<br><b>При проигрыше все выбранные предметы сгорают.</b></div>`,'⚡ Крутить','data-a="upg_yes"');
- },
- upg_yes:async()=>{
-  closeModal();
-  if(S.busy)return;S.busy=true;
-  let r;
-  try{r=await api('/upgrade',{inv_ids:[...S.sel],target_item_id:S.target})}
-  catch(e){S.busy=false;toast(e.message);return}
-  try{
-   const a=$('arrow');
-   if(a)await new Promise(res=>{
-    let fin=false;const f=()=>{if(!fin){fin=true;res()}};
-    a.addEventListener('transitionend',f,{once:true});setTimeout(f,5200);
-    setTimeout(()=>{a.style.transform='rotate('+(360*5+r.roll*3.6)+'deg)'},50);
-   });
-  }catch(e){}
-  S.sel.clear();S.target=null;
-  modal(`<div class="big pop">${r.win?esc(r.item.emoji):'💥'}</div><h2 class="${r.win?'win':'lose'}">${r.win?'Успех: '+esc(r.item.name):'Не повезло'}</h2>
-   <div class="mu">Шанс ${r.chance}% · выпало ${r.roll}%</div><button class="full" style="margin-top:14px" data-a="close">Ок</button>`);
-  try{await load()}catch(e){toast(e.message)}
- },
- dep:()=>{toast('Напишите боту /deposit');setTimeout(()=>{try{tg.close()}catch(e){}},1400)},
- req:async d=>{
-  const amount=parseInt($('amt').value);if(!amount)return toast('Укажите сумму');
-  await api('/request',{kind:d.k,amount,note:$('note').value});toast('Заявка отправлена');await load();
- },
- cseed:async()=>{await api('/seed/client',{client_seed:$('cs').value});toast('Сид сохранён');await load()},
- rot:async()=>{
-  const r=await api('/seed/rotate',{});
-  modal(`<h2>Старый серверный сид</h2><code>${r.revealed}</code><div class="mu" style="margin-top:8px">sha256 = ${r.old_hash.slice(0,16)}…<br>Новый хеш: ${r.new_hash.slice(0,16)}…</div><button class="full" style="margin-top:14px" data-a="close">Ок</button>`);
- },
- adm_in:async()=>{
-  ADM.key=$('apw').value.trim();
-  try{await admLoad()}catch(e){ADM.key='';throw e}
-  render();
- },
- adm_out:()=>{ADM={key:'',stats:null,reqs:[],users:[],q:''};render()},
- adm_self:async()=>{
-  const v=parseInt($('aself').value);if(!v)return toast('Укажите сумму');
-  await adminApi('/users/'+S.me.id+'/balance',{delta:v});
-  await admLoad();await load();toast('Начислено');
- },
- adm_ok:async d=>{await adminApi('/requests/'+d.id,{approve:true});await admLoad();render();toast('Одобрено')},
- adm_no:async d=>{await adminApi('/requests/'+d.id,{approve:false});await admLoad();render();toast('Отклонено')},
- adm_find:async()=>{ADM.q=$('aq').value;await admUsers();render()},
- adm_add:d=>admChange(d.id,1),
- adm_sub:d=>admChange(d.id,-1)
-};
-document.addEventListener('click',async e=>{
-  const t=e.target.closest('[data-a]');if(!t)return;
-  const f=A[t.dataset.a];if(!f)return;
-  try{await f(t.dataset)}catch(err){toast(err.message)}
-});
-(function(){
-  const cs=['#ff4d5a','#ffd24a','#4ade80','#4da3ff','#c06bff'];let h='';
-  for(let i=0;i<14;i++)h+=`<i style="--c:${cs[i%5]};animation-delay:${(i%5)*0.3}s"></i>`;
-  $('gl').innerHTML=h;
-  let s='';
-  for(let i=0;i<28;i++){const z=2+Math.random()*4;
-    s+=`<i style="left:${Math.random()*100}%;width:${z}px;height:${z}px;opacity:${0.4+Math.random()*0.5};animation-duration:${7+Math.random()*9}s;animation-delay:${-Math.random()*12}s;--dx:${Math.floor(Math.random()*60-30)}px"></i>`}
-  $('snow').innerHTML=s;
-})();
-setInterval(()=>{const e=$('nyc');if(e)e.textContent=nyText()},1000);
-if(!tg.initData&&!LT){$('view').innerHTML='<div class="card">Откройте приложение кнопкой из бота: напишите боту /start.</div>'}
-else load().catch(e=>{$('view').innerHTML='<div class="card">Ошибка: '+esc(e.message)+'</div>'});
-</script></body></html>
